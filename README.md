@@ -1,36 +1,45 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# The Gallery — Walkable 3D Architectural Portfolio
 
-## Getting Started
+An explorable first-person 3D daylight art gallery built with **Next.js App Router**, **React Three Fiber**, **Rapier Physics**, **Zustand**, and **pure CSS Modules**.
 
-First, run the development server:
+Visitors walk freely inside a minimal architectural exhibition hall where engineering projects hang as framed works. Walking close to and looking at a frame activates its accent glow, ramps up its gallery spotlight, lazily streams its motion demo video onto the canvas surface, and slides in an editorial placard HUD.
+
+## Features
+
+- **First-Person Explore Mode:** Rapier `CapsuleCollider` body with yaw-relative `WASD` / Arrow movement, `Shift` sprint, `Space` jump, pointer-lock mouse look, and `Esc` pause menu.
+- **Curated Guided Tour Mode:** Frame-rate-independent damped camera transitions (`THREE.MathUtils.damp`) across all wall exhibits plus the center curator desk, with seamless bidirectional Explore ↔ Tour camera/body handoff.
+- **Single Center-Camera Focus Raycast & Global Single Video:** Throttled O(N) registry raycast (`useFocusRaycast`) and lazy HTML5 `VideoTexture` lifecycle (`useExhibitVideo`) swapping only after `canplay` with delayed disposal on unfocus.
+- **Accessibility, Fallbacks & SEO:**
+  - Server-prerendered semantic HTML catalogue (`ProjectsList`) always present for search engines and accessible anytime via **Classic view** or automatically when WebGL is unavailable.
+  - Touch device detection promoting **Quick Tour** without requiring pointer lock.
+  - Full `prefers-reduced-motion` support (instant tour camera cuts & instant CSS transitions).
+
+## Tech Stack
+
+- `next` (App Router, JavaScript `.js` / `.jsx`)
+- `react`, `react-dom`
+- `three`, `@react-three/fiber`, `@react-three/drei`, `@react-three/rapier`
+- `zustand`
+- Pure CSS Variables (`src/app/globals.css`) + CSS Modules (`*.module.css`)
+
+## Customization
+
+- **Add or edit projects:** Edit `src/data/projects.js` (`PROJECTS` and `ABOUT_EXHIBIT`). Adding a project object automatically mounts its 3D frame, spotlight, raycast target, Guided Tour stop, HUD overlay, and Classic HTML card.
+- **Tune dimensions, palette, lighting, physics, or keybindings:**
+  - `src/config/scene.config.js`
+  - `src/config/player.config.js`
+  - `src/config/interaction.config.js`
+
+## Development
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Production verification:
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm run lint
+npm run build
+```

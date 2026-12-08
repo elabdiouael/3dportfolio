@@ -30,6 +30,7 @@ export const INTERACTION_CONFIG = {
     sprint: ['ShiftLeft', 'ShiftRight'],
     jump: ['Space'],
     interact: ['KeyE'],
+    tourToggle: ['KeyT'],
     pause: ['Escape'],
     tourPrev: ['ArrowLeft'],
     tourNext: ['ArrowRight'],

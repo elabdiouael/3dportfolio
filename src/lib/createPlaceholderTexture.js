@@ -52,24 +52,30 @@ export function createPlaceholderTexture(project) {
   const eyebrow = `${(project.category || 'EXHIBIT').toUpperCase()}  ·  ${project.year || ''}`;
   ctx.fillText(eyebrow, 82, 142);
 
+  // Interactive prompt badge in top-right header
+  ctx.save();
+  ctx.fillStyle = accent;
+  ctx.font = '600 18px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+  ctx.textAlign = 'right';
+  ctx.fillText(
+    project.videoUrl ? 'FOCUS TO PREVIEW' : 'STATIC ARCHIVE',
+    width - 82,
+    142
+  );
+  ctx.restore();
+
   // Project Title
   ctx.fillStyle = '#17191c';
-  ctx.font = '600 58px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-  ctx.fillText(project.title || 'Untitled Exhibit', 80, 232);
+  ctx.font = '600 56px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+  ctx.fillText(project.title || 'Untitled Exhibit', 80, 232, width - 430);
 
-  // Tech stack editorial caption at bottom
+  // Tech stack editorial caption across full footer width
   const stackLine = Array.isArray(project.techStack)
     ? project.techStack.join('   /   ')
     : '';
   ctx.fillStyle = '#4a5058';
-  ctx.font = '500 22px ui-monospace, SFMono-Regular, Menlo, monospace';
-  ctx.fillText(stackLine, 82, height - 76);
-
-  // Interactive prompt badge
-  ctx.fillStyle = accent;
-  ctx.font = '600 19px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-  ctx.textAlign = 'right';
-  ctx.fillText(project.videoUrl ? 'FOCUS TO PREVIEW' : 'STATIC ARCHIVE', width - 82, height - 76);
+  ctx.font = '500 20px ui-monospace, SFMono-Regular, Menlo, monospace';
+  ctx.fillText(stackLine, 82, height - 76, width - 164);
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;

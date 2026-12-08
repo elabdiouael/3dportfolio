@@ -79,6 +79,15 @@ export function useKeyboardControls() {
         return;
       }
 
+      if (
+        matchesKey(code, keys.tourToggle) &&
+        store.phase === 'explore' &&
+        !store.isClassicView
+      ) {
+        store.startTour(0);
+        return;
+      }
+
       if (matchesKey(code, keys.pause)) {
         if (store.isClassicView) {
           store.closeClassicView();

@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { TOUR_STOPS } from '@/data/projects';
+import { releaseGalleryPointerLock } from '@/lib/pointerLock';
 
 export const useGameStore = create((set, get) => ({
   phase: 'start',
@@ -15,6 +16,7 @@ export const useGameStore = create((set, get) => ({
     }),
 
   startTour: (startIndex = 0) => {
+    releaseGalleryPointerLock();
     const safeIndex =
       ((startIndex % TOUR_STOPS.length) + TOUR_STOPS.length) % TOUR_STOPS.length;
     const targetStop = TOUR_STOPS[safeIndex];
@@ -67,6 +69,7 @@ export const useGameStore = create((set, get) => ({
   pause: () => {
     const { phase } = get();
     if (phase === 'explore') {
+      releaseGalleryPointerLock();
       set({ phase: 'paused', isPointerLocked: false });
     }
   },
@@ -77,11 +80,13 @@ export const useGameStore = create((set, get) => ({
       isClassicView: false,
     }),
 
-  openClassicView: () =>
+  openClassicView: () => {
+    releaseGalleryPointerLock();
     set({
       isClassicView: true,
       isPointerLocked: false,
-    }),
+    });
+  },
 
   closeClassicView: () =>
     set({
