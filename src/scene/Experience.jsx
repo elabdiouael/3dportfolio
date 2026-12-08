@@ -22,12 +22,14 @@ function FocusRaycastRunner() {
 export default function Experience() {
   const playerBodyRef = useRef(null);
   const [maxDpr, setMaxDpr] = useState(SCENE_CONFIG.dpr[1]);
+  const [sx, sy, sz] = PLAYER_CONFIG.spawnPosition;
 
   return (
     <Canvas
-      shadows
+      shadows="soft"
       dpr={[SCENE_CONFIG.dpr[0], maxDpr]}
       camera={{
+        position: [sx, sy + PLAYER_CONFIG.eyeHeightOffset, sz],
         fov: SCENE_CONFIG.cameraFov,
         near: SCENE_CONFIG.cameraNear,
         far: SCENE_CONFIG.cameraFar,

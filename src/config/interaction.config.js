@@ -10,11 +10,11 @@ export const INTERACTION_CONFIG = {
   videoReleaseDelayMs: 650,
 
   tour: {
-    wallViewingDistance: 3.35,
-    wallCameraHeightOffset: -0.35,
-    deskViewingOffset: [0, 0.58, 2.45],
-    positionDampLambda: 4.2,
-    targetDampLambda: 5.4,
+    wallViewingDistance: 3.15,
+    wallCameraHeightOffset: -0.38,
+    deskViewingOffset: [0, 0.58, 2.55],
+    positionDampLambda: 3.8,
+    targetDampLambda: 5.0,
   },
 
   placeholderTexture: {

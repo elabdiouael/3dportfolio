@@ -7,7 +7,10 @@ export function Lighting() {
 
   return (
     <>
-      <ambientLight intensity={lighting.ambientIntensity} color={colors.skyLightColor} />
+      <ambientLight
+        intensity={lighting.ambientIntensity}
+        color={colors.skyLightColor}
+      />
 
       <hemisphereLight
         skyColor={colors.skyLightColor}
@@ -31,12 +34,22 @@ export function Lighting() {
         shadow-bias={lighting.shadowBias}
       />
 
+      {/* Central Patio Skylight Daylight Fill */}
       <pointLight
         position={lighting.skylightFillPosition}
         intensity={lighting.skylightFillIntensity}
         color={colors.skyLightColor}
-        distance={18}
-        decay={1.4}
+        distance={22}
+        decay={1.3}
+      />
+
+      {/* Moroccan Salon Warm Lantern Ambience */}
+      <pointLight
+        position={lighting.salonWarmPosition}
+        intensity={lighting.salonWarmIntensity}
+        color="#ffe6bd"
+        distance={14}
+        decay={1.5}
       />
     </>
   );

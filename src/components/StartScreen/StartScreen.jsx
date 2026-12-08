@@ -38,16 +38,16 @@ export function StartScreen({ isTouch }) {
     >
       <div className={styles.panel}>
         <span className={styles.eyebrow}>
-          Architectural 3D Portfolio · Permanent Collection
+          Architectural 3D Residence · Dar & Studio Collection
         </span>
-        <h1 className={styles.title}>The Gallery</h1>
+        <h1 className={styles.title}>The Gallery House</h1>
         <p className={styles.curator}>
           {ABOUT_EXHIBIT.title} — {ABOUT_EXHIBIT.role}
         </p>
         <p className={styles.lead}>
-          Step inside a daylight exhibition hall where selected engineering
-          projects hang as interactive works. Approach any frame to preview its
-          motion study and inspect architectural notes.
+          Explore a sunlit Moroccan architectural residence — from the carved
+          cedar Sdader salon and central skylight patio through arched gallery
+          wings and up the staircase to the mezzanine overlook.
         </p>
 
         <div className={styles.progressWrap} aria-live="polite">

@@ -17,9 +17,17 @@ import { useGameStore } from '@/store/useGameStore';
 
 function clampWalkableXZ(x, z) {
   const { room, desk } = SCENE_CONFIG;
-  const margin = PLAYER_CONFIG.capsuleRadius + 0.25;
-  const safeX = THREE.MathUtils.clamp(x, -room.halfWidth + margin, room.halfWidth - margin);
-  let safeZ = THREE.MathUtils.clamp(z, -room.halfDepth + margin, room.halfDepth - margin);
+  const margin = PLAYER_CONFIG.capsuleRadius + 0.3;
+  const safeZ = THREE.MathUtils.clamp(
+    z,
+    -room.halfDepth + margin,
+    room.halfDepth - margin
+  );
+  const maxAbsX =
+    Math.abs(safeZ) <= room.patioHalfDepth - margin
+      ? room.halfWidth - margin
+      : room.patioHalfWidth - margin;
+  const safeX = THREE.MathUtils.clamp(x, -maxAbsX, maxAbsX);
 
   const halfDeskW = desk.plinthWidth / 2 + margin;
   const halfDeskD = desk.plinthDepth / 2 + margin;
@@ -27,7 +35,7 @@ function clampWalkableXZ(x, z) {
   const dz = safeZ - desk.position[2];
 
   if (Math.abs(dx) < halfDeskW && Math.abs(dz) < halfDeskD) {
-    safeZ = desk.position[2] + (dz >= 0 ? halfDeskD : -halfDeskD);
+    return [safeX, desk.position[2] + (dz >= 0 ? halfDeskD : -halfDeskD)];
   }
   return [safeX, safeZ];
 }
