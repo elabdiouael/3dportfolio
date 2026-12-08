@@ -44,7 +44,7 @@ export const SCENE_CONFIG = {
     rightX: HALF_WIDTH - FRAME_MOUNT_PROUD,
     northZ: -HALF_DEPTH + FRAME_MOUNT_PROUD,
     southZ: HALF_DEPTH - FRAME_MOUNT_PROUD,
-    centerY: 2.2,
+    centerY: 2.05,
     frontRowZ: 3.6,
     backRowZ: -4.4,
     leftRotation: [0, Math.PI / 2, 0],
@@ -79,7 +79,7 @@ export const SCENE_CONFIG = {
     placardHeight: 0.04,
     placardDepth: 0.54,
     placardTilt: 0.24,
-    focusTargetY: 1.18,
+    focusTargetY: 1.12,
   },
 
   colors: {

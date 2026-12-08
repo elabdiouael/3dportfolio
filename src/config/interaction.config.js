@@ -11,8 +11,8 @@ export const INTERACTION_CONFIG = {
 
   tour: {
     wallViewingDistance: 3.35,
-    wallCameraHeightOffset: -0.18,
-    deskViewingOffset: [0, 0.72, 2.55],
+    wallCameraHeightOffset: -0.35,
+    deskViewingOffset: [0, 0.58, 2.45],
     positionDampLambda: 4.2,
     targetDampLambda: 5.4,
   },

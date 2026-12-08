@@ -1,5 +1,5 @@
 export const PLAYER_CONFIG = {
-  spawnPosition: [0, 1.05, 8.4],
+  spawnPosition: [0, 0.86, 8.4],
   initialYaw: 0,
   initialPitch: 0,
 
@@ -10,7 +10,7 @@ export const PLAYER_CONFIG = {
 
   capsuleHalfHeight: 0.52,
   capsuleRadius: 0.34,
-  eyeHeightOffset: 0.68,
+  eyeHeightOffset: 0.84,
   standingBodyY: 0.86,
 
   mass: 1,
