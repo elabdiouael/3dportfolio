@@ -1,98 +1,126 @@
 'use client';
 
 import { useMemo } from 'react';
+import { RoundedBox } from '@react-three/drei';
 import { RigidBody } from '@react-three/rapier';
 import { SCENE_CONFIG } from '@/config/scene.config';
 import {
-  getBeniOurainRugTexture,
-  getCedarWoodTexture,
-  getTravertineTexture,
+  getOakFloorMaps,
+  getTravertineMaps,
+  getZelligeMaps,
 } from '@/lib/createArchitecturalTextures';
+import { getVintageRugMaps } from '@/lib/createTextileTextures';
 
 export function Floor() {
-  const { room, skylight, salon, colors, materials } = SCENE_CONFIG;
+  const { room, skylight, salon } = SCENE_CONFIG;
 
-  const travertineMap = useMemo(() => getTravertineTexture(11, 12), []);
-  const rugMap = useMemo(() => getBeniOurainRugTexture(), []);
-  const wingWoodMap = useMemo(() => getCedarWoodTexture(3, 7), []);
+  const oakMaps = useMemo(() => getOakFloorMaps(5, 9), []);
+  const travertineMaps = useMemo(() => getTravertineMaps(5, 5), []);
+  const zelligeMaps = useMemo(() => getZelligeMaps(8, 1), []);
+  const rugMaps = useMemo(() => getVintageRugMaps(), []);
 
   const totalWidth = room.width + room.wallThickness * 2;
   const totalDepth = room.depth + room.wallThickness * 2;
-  const inlayStrip = 0.08;
-  const inlayH = 0.005;
+  const inlayStrip = 0.24;
+  const inlayH = 0.006;
 
   return (
     <group>
-      {/* Main Honed Travertine Stone Slab Across Entire Residence */}
+      {/* Continuous Wide-Plank European White Oak Floor Across Residence */}
       <RigidBody type="fixed" friction={1.0} restitution={0}>
         <mesh position={[0, -room.floorThickness / 2, 0]} receiveShadow>
           <boxGeometry args={[totalWidth, room.floorThickness, totalDepth]} />
           <meshStandardMaterial
-            map={travertineMap || null}
-            color={colors.floor}
-            roughness={materials.floorRoughness}
-            metalness={materials.floorMetalness}
+            map={oakMaps.map || null}
+            bumpMap={oakMaps.bumpMap || null}
+            bumpScale={0.012}
+            color="#cbb292"
+            roughness={0.34}
+            metalness={0.04}
+            envMapIntensity={0.9}
           />
         </mesh>
       </RigidBody>
 
-      {/* Warm Parquet Inlay Floors Inside West & East Gallery Wings */}
-      <mesh position={[-8.3, 0.003, 0]} receiveShadow>
-        <boxGeometry args={[4.9, 0.006, 10.8]} />
+      {/* Large-Format Honed Travertine Stone Court in Central Sunlit Atrium */}
+      <mesh position={[0, 0.003, -0.4]} receiveShadow>
+        <boxGeometry args={[9.4, 0.006, 10.2]} />
         <meshStandardMaterial
-          map={wingWoodMap || null}
-          color={colors.oakLight}
-          roughness={0.5}
-        />
-      </mesh>
-      <mesh position={[8.3, 0.003, 0]} receiveShadow>
-        <boxGeometry args={[4.9, 0.006, 10.8]} />
-        <meshStandardMaterial
-          map={wingWoodMap || null}
-          color={colors.oakLight}
-          roughness={0.5}
+          map={travertineMaps.map || null}
+          color="#eadfce"
+          roughness={0.3}
+          metalness={0.03}
+          envMapIntensity={0.85}
         />
       </mesh>
 
-      {/* Central Patio Brass & Zellige Courtyard Border */}
-      <group position={[0, inlayH / 2, 0]}>
+      {/* Hand-Cut Glossy Moroccan Zellige Mosaic Courtyard Ribbon */}
+      <group position={[0, inlayH / 2 + 0.004, 0]}>
         <mesh position={[-skylight.width / 2, 0, 0]} receiveShadow>
           <boxGeometry args={[inlayStrip, inlayH, skylight.depth]} />
           <meshStandardMaterial
-            color={colors.zelligeEmerald}
-            roughness={0.32}
+            map={zelligeMaps.map || null}
+            bumpMap={zelligeMaps.bumpMap || null}
+            bumpScale={0.015}
+            roughness={0.14}
+            metalness={0.1}
+            envMapIntensity={1.2}
           />
         </mesh>
         <mesh position={[skylight.width / 2, 0, 0]} receiveShadow>
           <boxGeometry args={[inlayStrip, inlayH, skylight.depth]} />
           <meshStandardMaterial
-            color={colors.zelligeEmerald}
-            roughness={0.32}
+            map={zelligeMaps.map || null}
+            bumpMap={zelligeMaps.bumpMap || null}
+            bumpScale={0.015}
+            roughness={0.14}
+            metalness={0.1}
+            envMapIntensity={1.2}
           />
         </mesh>
         <mesh position={[0, 0, -skylight.depth / 2]} receiveShadow>
           <boxGeometry
             args={[skylight.width - inlayStrip, inlayH, inlayStrip]}
           />
-          <meshStandardMaterial color={colors.floorInlay} roughness={0.35} />
+          <meshStandardMaterial
+            map={zelligeMaps.map || null}
+            bumpMap={zelligeMaps.bumpMap || null}
+            bumpScale={0.015}
+            roughness={0.14}
+            metalness={0.1}
+            envMapIntensity={1.2}
+          />
         </mesh>
         <mesh position={[0, 0, skylight.depth / 2]} receiveShadow>
           <boxGeometry
             args={[skylight.width - inlayStrip, inlayH, inlayStrip]}
           />
-          <meshStandardMaterial color={colors.floorInlay} roughness={0.35} />
+          <meshStandardMaterial
+            map={zelligeMaps.map || null}
+            bumpMap={zelligeMaps.bumpMap || null}
+            bumpScale={0.015}
+            roughness={0.14}
+            metalness={0.1}
+            envMapIntensity={1.2}
+          />
         </mesh>
       </group>
 
-      {/* Handwoven Moroccan Beni Ourain Wool Carpet in the Sdader Salon */}
-      <mesh position={[0, 0.012, salon.centerZ + 0.25]} receiveShadow>
-        <boxGeometry args={[salon.rugSize[0], 0.022, salon.rugSize[1]]} />
+      {/* Vintage Moroccan Medallion Wool Carpet in the Living Salon */}
+      <RoundedBox
+        args={[salon.rugSize[0], 0.024, salon.rugSize[1]]}
+        radius={0.01}
+        smoothness={1}
+        position={[0, 0.012, salon.centerZ + 0.2]}
+        receiveShadow
+      >
         <meshStandardMaterial
-          map={rugMap || null}
-          color="#f7f2e7"
+          map={rugMaps.map || null}
+          bumpMap={rugMaps.bumpMap || null}
+          bumpScale={0.022}
           roughness={0.92}
         />
-      </mesh>
+      </RoundedBox>
     </group>
   );
 }

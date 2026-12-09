@@ -1,7 +1,80 @@
 'use client';
 
+import { useMemo } from 'react';
 import { RigidBody } from '@react-three/rapier';
 import { SCENE_CONFIG } from '@/config/scene.config';
+import {
+  getTadelaktPlasterMaps,
+  getZelligeMaps,
+} from '@/lib/createArchitecturalTextures';
+import { getHijabFriezeMaps } from '@/lib/createTextileTextures';
+
+function HijabDrapedPortal({ center, top, width, thickness, hijabMaps }) {
+  const pleatOffsets = [-0.22, -0.11, 0, 0.11, 0.22];
+  const curtainH = top - 0.12;
+
+  return (
+    <group>
+      {/* Carved Moroccan Gebs Stucco & Cedar 7jab Arch Frieze */}
+      <mesh position={[center, top - 0.16, 0]} castShadow receiveShadow>
+        <boxGeometry args={[width, 0.34, thickness + 0.06]} />
+        <meshStandardMaterial
+          map={hijabMaps.map || null}
+          bumpMap={hijabMaps.bumpMap || null}
+          bumpScale={0.025}
+          color="#eadfce"
+          roughness={0.72}
+        />
+      </mesh>
+
+      {/* Smooth Curved Arch Spandrel Ring */}
+      <mesh
+        position={[center, top - 0.38, 0]}
+        rotation={[0, 0, 0]}
+        scale={[width * 0.48, 0.32, 1]}
+      >
+        <torusGeometry args={[1, 0.06, 12, 32, Math.PI]} />
+        <meshStandardMaterial color="#8b5d3b" roughness={0.45} />
+      </mesh>
+
+      {/* Softly Pleated Velvet/Linen 7joub Portière Drapes With Gold Tie-Backs */}
+      {[-1, 1].map((side) => {
+        const baseX = center + side * (width / 2 - 0.32);
+        return (
+          <group key={side} position={[baseX, 0, 0]}>
+            {pleatOffsets.map((po, idx) => (
+              <mesh
+                key={idx}
+                position={[po * 0.7, curtainH / 2, (idx % 2) * 0.02]}
+                castShadow
+              >
+                <cylinderGeometry
+                  args={[0.065, 0.095, curtainH, 14]}
+                />
+                <meshStandardMaterial
+                  color={idx % 2 === 0 ? '#ede3d2' : '#e2d5bf'}
+                  roughness={0.88}
+                />
+              </mesh>
+            ))}
+            {/* Braided Brass/Silk Tie-Back Ring */}
+            <mesh
+              position={[-side * 0.04, 1.28, 0]}
+              rotation={[Math.PI / 2, 0, 0]}
+            >
+              <torusGeometry args={[0.2, 0.022, 10, 20]} />
+              <meshStandardMaterial
+                color="#c89d4c"
+                metalness={0.72}
+                roughness={0.28}
+              />
+            </mesh>
+          </group>
+        );
+      })}
+    </group>
+  );
+}
 
 function WallWithOpenings({
   position = [0, 0, 0],
@@ -10,11 +83,15 @@ function WallWithOpenings({
   height,
   thickness,
   color,
+  plasterMaps,
+  zelligeMaps,
+  hijabMaps,
+  withZelligeDado = false,
   openings = [],
-  archTrimColor,
 }) {
   const sorted = [...openings].sort((a, b) => a.center - b.center);
   const segments = [];
+  const pierSpans = [];
   let cursor = -span / 2;
 
   sorted.forEach((op, idx) => {
@@ -23,48 +100,37 @@ function WallWithOpenings({
 
     if (leftEdge > cursor + 0.01) {
       const w = leftEdge - cursor;
-      segments.push({
-        key: `pier-l-${idx}`,
-        x: cursor + w / 2,
-        y: height / 2,
-        w,
-        h: height,
-      });
+      const cx = cursor + w / 2;
+      segments.push({ key: `p-${idx}`, x: cx, y: height / 2, w, h: height });
+      pierSpans.push({ key: `z-${idx}`, x: cx, w });
     }
-
     if (op.bottom > 0.01) {
       segments.push({
-        key: `sill-${idx}`,
+        key: `s-${idx}`,
         x: op.center,
         y: op.bottom / 2,
         w: op.width,
         h: op.bottom,
       });
     }
-
     if (height > op.top + 0.01) {
-      const lintelH = height - op.top;
+      const lh = height - op.top;
       segments.push({
-        key: `lintel-${idx}`,
+        key: `l-${idx}`,
         x: op.center,
-        y: op.top + lintelH / 2,
+        y: op.top + lh / 2,
         w: op.width,
-        h: lintelH,
+        h: lh,
       });
     }
-
     cursor = rightEdge;
   });
 
   if (span / 2 > cursor + 0.01) {
     const w = span / 2 - cursor;
-    segments.push({
-      key: 'pier-end',
-      x: cursor + w / 2,
-      y: height / 2,
-      w,
-      h: height,
-    });
+    const cx = cursor + w / 2;
+    segments.push({ key: 'p-end', x: cx, y: height / 2, w, h: height });
+    pierSpans.push({ key: 'z-end', x: cx, w });
   }
 
   return (
@@ -78,49 +144,49 @@ function WallWithOpenings({
         >
           <boxGeometry args={[seg.w, seg.h, thickness]} />
           <meshStandardMaterial
+            map={plasterMaps.map || null}
+            bumpMap={plasterMaps.bumpMap || null}
+            bumpScale={0.016}
             color={color}
-            roughness={SCENE_CONFIG.materials.wallRoughness}
+            roughness={0.76}
           />
         </mesh>
       ))}
 
-      {/* Architectural Moroccan Stepped Arch Frame on Walkable Portals */}
-      {sorted
-        .filter((op) => op.arch)
-        .map((op) => (
-          <group key={`arch-${op.center}`}>
-            {/* Top Carved Architrave Molding */}
-            <mesh position={[op.center, op.top + 0.06, 0]}>
-              <boxGeometry
-                args={[op.width + 0.34, 0.12, thickness + 0.08]}
-              />
+      {/* Glossy Hand-Chiseled Moroccan Zellige Wainscoting Dado on Salon & Patio Piers */}
+      {withZelligeDado &&
+        pierSpans.map((p) => (
+          <group key={p.key}>
+            <mesh position={[p.x, 0.54, 0]} receiveShadow>
+              <boxGeometry args={[p.w - 0.02, 1.08, thickness + 0.024]} />
               <meshStandardMaterial
-                color={archTrimColor}
-                roughness={0.65}
+                map={zelligeMaps.map || null}
+                bumpMap={zelligeMaps.bumpMap || null}
+                bumpScale={0.016}
+                roughness={0.14}
+                metalness={0.1}
+                envMapIntensity={1.2}
               />
             </mesh>
-            {/* Corner Corbel Shoulders Giving Moroccan Arch Silhouette */}
-            <mesh
-              position={[
-                op.center - op.width / 2 + 0.22,
-                op.top - 0.18,
-                0,
-              ]}
-            >
-              <boxGeometry args={[0.44, 0.36, thickness + 0.04]} />
-              <meshStandardMaterial color={archTrimColor} roughness={0.75} />
-            </mesh>
-            <mesh
-              position={[
-                op.center + op.width / 2 - 0.22,
-                op.top - 0.18,
-                0,
-              ]}
-            >
-              <boxGeometry args={[0.44, 0.36, thickness + 0.04]} />
-              <meshStandardMaterial color={archTrimColor} roughness={0.75} />
+            <mesh position={[p.x, 1.1, 0]}>
+              <boxGeometry args={[p.w, 0.045, thickness + 0.045]} />
+              <meshStandardMaterial color="#7d5233" roughness={0.45} />
             </mesh>
           </group>
+        ))}
+
+      {/* Carved Stucco & Draped 7joub Portals */}
+      {sorted
+        .filter((op) => op.hijab)
+        .map((op) => (
+          <HijabDrapedPortal
+            key={`hijab-${op.center}`}
+            center={op.center}
+            top={op.top}
+            width={op.width}
+            thickness={thickness}
+            hijabMaps={hijabMaps}
+          />
         ))}
     </group>
   );
@@ -128,6 +194,10 @@ function WallWithOpenings({
 
 export function Walls() {
   const { room, colors } = SCENE_CONFIG;
+  const plasterMaps = useMemo(() => getTadelaktPlasterMaps(3, 2), []);
+  const zelligeMaps = useMemo(() => getZelligeMaps(5, 2), []);
+  const hijabMaps = useMemo(() => getHijabFriezeMaps(5, 1), []);
+
   const {
     halfWidth,
     halfDepth,
@@ -138,163 +208,147 @@ export function Walls() {
     wallThickness: t,
   } = room;
 
-  const wingSpanX = halfWidth - patioHalfWidth; // 5.4
-  const wingCenterX = patioHalfWidth + wingSpanX / 2; // 8.3
-  const patioSpanZ = patioHalfDepth * 2; // 11.6
-  const patioSpanX = patioHalfWidth * 2; // 11.2
-  const endHallDepth = halfDepth - patioHalfDepth; // 6.2
-  const endHallCenterZ = patioHalfDepth + endHallDepth / 2; // 8.9
+  const wingSpanX = halfWidth - patioHalfWidth;
+  const wingCenterX = patioHalfWidth + wingSpanX / 2;
+  const patioSpanZ = patioHalfDepth * 2;
+  const patioSpanX = patioHalfWidth * 2;
+  const endHallDepth = halfDepth - patioHalfDepth;
+  const endHallCenterZ = patioHalfDepth + endHallDepth / 2;
+
+  const shared = { plasterMaps, zelligeMaps, hijabMaps, thickness: t };
 
   return (
     <RigidBody type="fixed" friction={0} restitution={0}>
-      {/* 1. West Wing Outer Wall (Projects 1 & 2 + West Garden Serjem) */}
+      {/* Floor-to-Ceiling Curtain-Wall Window Cutouts in West & East Wings (ref1.png) */}
       <WallWithOpenings
+        {...shared}
         position={[-halfWidth - t / 2, 0, 0]}
         rotation={[0, Math.PI / 2, 0]}
         span={patioSpanZ}
         height={wingHeight}
-        thickness={t}
         color={colors.wall}
-        openings={[{ center: 0, width: 1.9, bottom: 0.95, top: 3.35 }]}
+        openings={[{ center: 0, width: 2.2, bottom: 0.12, top: 3.85 }]}
       />
-
-      {/* 2. East Wing Outer Wall (Projects 3 & 4 + East Garden Serjem) */}
       <WallWithOpenings
+        {...shared}
         position={[halfWidth + t / 2, 0, 0]}
         rotation={[0, Math.PI / 2, 0]}
         span={patioSpanZ}
         height={wingHeight}
-        thickness={t}
         color={colors.wall}
-        openings={[{ center: 0, width: 1.9, bottom: 0.95, top: 3.35 }]}
+        openings={[{ center: 0, width: 2.2, bottom: 0.12, top: 3.85 }]}
       />
 
-      {/* 3. West & East Wing North/South End Walls with Garden Windows */}
-      <WallWithOpenings
-        position={[-wingCenterX, 0, -patioHalfDepth - t / 2]}
-        span={wingSpanX + t}
-        height={wingHeight}
-        thickness={t}
-        color={colors.wallWarmAccent}
-        openings={[{ center: 0, width: 1.8, bottom: 1.05, top: 3.3 }]}
-      />
-      <WallWithOpenings
-        position={[-wingCenterX, 0, patioHalfDepth + t / 2]}
-        span={wingSpanX + t}
-        height={wingHeight}
-        thickness={t}
-        color={colors.wallWarmAccent}
-        openings={[{ center: 0, width: 1.8, bottom: 1.05, top: 3.3 }]}
-      />
-      <WallWithOpenings
-        position={[wingCenterX, 0, -patioHalfDepth - t / 2]}
-        span={wingSpanX + t}
-        height={wingHeight}
-        thickness={t}
-        color={colors.wallWarmAccent}
-        openings={[{ center: 0, width: 1.8, bottom: 1.05, top: 3.3 }]}
-      />
-      <WallWithOpenings
-        position={[wingCenterX, 0, patioHalfDepth + t / 2]}
-        span={wingSpanX + t}
-        height={wingHeight}
-        thickness={t}
-        color={colors.wallWarmAccent}
-        openings={[{ center: 0, width: 1.8, bottom: 1.05, top: 3.3 }]}
-      />
+      {/* Wing End Walls with Tall Architectural Windows */}
+      {[-wingCenterX, wingCenterX].map((wx) =>
+        [-patioHalfDepth - t / 2, patioHalfDepth + t / 2].map((wz) => (
+          <WallWithOpenings
+            {...shared}
+            key={`${wx}-${wz}`}
+            position={[wx, 0, wz]}
+            span={wingSpanX + t}
+            height={wingHeight}
+            color={colors.wallWarmAccent}
+            openings={[{ center: 0, width: 2.2, bottom: 0.12, top: 3.85 }]}
+          />
+        ))
+      )}
 
-      {/* 4. South Moroccan Salon Outer Walls (3 Serjem Windows) */}
+      {/* South Moroccan Salon Walls with Zellige Dado & Wide Courtyard Serjems */}
       <WallWithOpenings
+        {...shared}
+        withZelligeDado
         position={[0, 0, halfDepth + t / 2]}
         span={patioSpanX + t * 2}
         height={wingHeight}
-        thickness={t}
         color={colors.wallWarmAccent}
-        openings={[{ center: 0, width: 4.2, bottom: 1.28, top: 3.45 }]}
+        openings={[{ center: 0, width: 4.6, bottom: 1.22, top: 3.75 }]}
       />
       <WallWithOpenings
+        {...shared}
+        withZelligeDado
         position={[-patioHalfWidth - t / 2, 0, endHallCenterZ]}
         rotation={[0, Math.PI / 2, 0]}
         span={endHallDepth}
         height={wingHeight}
-        thickness={t}
         color={colors.wall}
-        openings={[{ center: 0, width: 2.2, bottom: 1.28, top: 3.45 }]}
+        openings={[{ center: 0, width: 2.5, bottom: 1.22, top: 3.75 }]}
       />
       <WallWithOpenings
+        {...shared}
+        withZelligeDado
         position={[patioHalfWidth + t / 2, 0, endHallCenterZ]}
         rotation={[0, Math.PI / 2, 0]}
         span={endHallDepth}
         height={wingHeight}
-        thickness={t}
         color={colors.wall}
-        openings={[{ center: 0, width: 2.2, bottom: 1.28, top: 3.45 }]}
+        openings={[{ center: 0, width: 2.5, bottom: 1.22, top: 3.75 }]}
       />
 
-      {/* 5. North Stair & Mezzanine Hall Outer Walls (Ground + Upper Serjems) */}
+      {/* North Stair & Mezzanine Double-Height Curtain Walls */}
       <WallWithOpenings
+        {...shared}
         position={[0, 0, -halfDepth - t / 2]}
         span={patioSpanX + t * 2}
         height={height}
-        thickness={t}
         color={colors.wallWarmAccent}
-        openings={[{ center: 1.2, width: 4.4, bottom: 3.55, top: 5.45 }]}
+        openings={[{ center: 1.2, width: 4.8, bottom: 3.2, top: 5.65 }]}
       />
       <WallWithOpenings
+        {...shared}
         position={[-patioHalfWidth - t / 2, 0, -endHallCenterZ]}
         rotation={[0, Math.PI / 2, 0]}
         span={endHallDepth}
         height={height}
-        thickness={t}
         color={colors.wall}
-        openings={[{ center: 0, width: 2.0, bottom: 1.65, top: 5.15 }]}
+        openings={[{ center: 0, width: 2.4, bottom: 0.35, top: 5.5 }]}
       />
       <WallWithOpenings
+        {...shared}
         position={[patioHalfWidth + t / 2, 0, -endHallCenterZ]}
         rotation={[0, Math.PI / 2, 0]}
         span={endHallDepth}
         height={height}
-        thickness={t}
         color={colors.wall}
-        openings={[{ center: 0, width: 2.0, bottom: 1.0, top: 2.25 }]}
+        openings={[{ center: 0, width: 2.2, bottom: 0.95, top: 2.3 }]}
       />
 
-      {/* 6. Interior Byout Partition Walls with Moroccan Arched Portals */}
+      {/* Interior Byout Partition Walls with Zellige Wainscoting & Draped 7joub Portals */}
       <WallWithOpenings
+        {...shared}
+        withZelligeDado
         position={[-patioHalfWidth, 0, 0]}
         rotation={[0, Math.PI / 2, 0]}
         span={patioSpanZ}
         height={height}
-        thickness={t}
         color={colors.wall}
-        archTrimColor={colors.wallArchTrim}
         openings={[
-          { center: -3.2, width: 2.4, bottom: 0, top: 3.45, arch: true },
-          { center: 3.2, width: 2.4, bottom: 0, top: 3.45, arch: true },
+          { center: -3.2, width: 2.5, bottom: 0, top: 3.65, hijab: true },
+          { center: 3.2, width: 2.5, bottom: 0, top: 3.65, hijab: true },
         ]}
       />
       <WallWithOpenings
+        {...shared}
+        withZelligeDado
         position={[patioHalfWidth, 0, 0]}
         rotation={[0, Math.PI / 2, 0]}
         span={patioSpanZ}
         height={height}
-        thickness={t}
         color={colors.wall}
-        archTrimColor={colors.wallArchTrim}
         openings={[
-          { center: -3.2, width: 2.4, bottom: 0, top: 3.45, arch: true },
-          { center: 3.2, width: 2.4, bottom: 0, top: 3.45, arch: true },
+          { center: -3.2, width: 2.5, bottom: 0, top: 3.65, hijab: true },
+          { center: 3.2, width: 2.5, bottom: 0, top: 3.65, hijab: true },
         ]}
       />
       <WallWithOpenings
+        {...shared}
+        withZelligeDado
         position={[0, 0, patioHalfDepth]}
         span={patioSpanX}
         height={height}
-        thickness={t}
         color={colors.wall}
-        archTrimColor={colors.wallArchTrim}
         openings={[
-          { center: 0, width: 6.4, bottom: 0, top: 3.7, arch: true },
+          { center: 0, width: 6.8, bottom: 0, top: 3.9, hijab: true },
         ]}
       />
     </RigidBody>

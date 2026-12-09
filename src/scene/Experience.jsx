@@ -4,6 +4,7 @@ import { Suspense, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { AdaptiveDpr, PerformanceMonitor } from '@react-three/drei';
 import { Physics } from '@react-three/rapier';
+import * as THREE from 'three';
 import { PLAYER_CONFIG } from '@/config/player.config';
 import { SCENE_CONFIG } from '@/config/scene.config';
 import { useFocusRaycast } from '@/hooks/useFocusRaycast';
@@ -34,7 +35,12 @@ export default function Experience() {
         near: SCENE_CONFIG.cameraNear,
         far: SCENE_CONFIG.cameraFar,
       }}
-      gl={{ antialias: true, powerPreference: 'high-performance' }}
+      gl={{
+        antialias: true,
+        powerPreference: 'high-performance',
+        toneMapping: THREE.ACESFilmicToneMapping,
+        toneMappingExposure: 1.05,
+      }}
       onCreated={({ gl }) => {
         gl.domElement.setAttribute('data-gallery-canvas', 'true');
       }}

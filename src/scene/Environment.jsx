@@ -10,15 +10,16 @@ export function Environment() {
     <>
       <color attach="background" args={[colors.background]} />
       <fog attach="fog" args={[colors.fog, fog.near, fog.far]} />
+
       <Sky
         distance={450}
         sunPosition={lighting.directionalPosition}
         inclination={0.52}
-        azimuth={0.22}
-        mieCoefficient={0.004}
-        mieDirectionalG={0.82}
-        rayleigh={1.4}
-        turbidity={6.5}
+        azimuth={0.24}
+        mieCoefficient={0.003}
+        mieDirectionalG={0.85}
+        rayleigh={1.25}
+        turbidity={5.5}
       />
     </>
   );

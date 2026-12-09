@@ -181,7 +181,7 @@ export const SCENE_CONFIG = {
     hemisphereIntensity: 0.9,
     directionalIntensity: 2.1,
     directionalPosition: [11, 17, 9],
-    shadowMapSize: 2048,
+    shadowMapSize: 1024,
     shadowCameraBounds: 14.5,
     shadowCameraNear: 1,
     shadowCameraFar: 44,

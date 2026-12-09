@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
+import { RoundedBox } from '@react-three/drei';
 import { RigidBody } from '@react-three/rapier';
 import * as THREE from 'three';
 import { INTERACTION_CONFIG } from '@/config/interaction.config';
@@ -11,17 +12,21 @@ import {
   registerExhibitMesh,
   unregisterExhibitMesh,
 } from '@/hooks/useFocusRaycast';
-import { getCedarWoodTexture } from '@/lib/createArchitecturalTextures';
+import {
+  getOakFloorMaps,
+  getTadelaktPlasterMaps,
+} from '@/lib/createArchitecturalTextures';
 import { createPlaceholderTexture } from '@/lib/createPlaceholderTexture';
 import { useGameStore } from '@/store/useGameStore';
 
 export function CenterDesk() {
-  const { desk, colors, materials } = SCENE_CONFIG;
+  const { desk, colors } = SCENE_CONFIG;
   const isFocused = useGameStore((s) => s.focusedId === ABOUT_EXHIBIT.id);
 
   const hitMeshRef = useRef(null);
   const trimMaterialRef = useRef(null);
-  const cedarMap = useMemo(() => getCedarWoodTexture(2, 1), []);
+  const oakMaps = useMemo(() => getOakFloorMaps(2, 1), []);
+  const plasterMaps = useMemo(() => getTadelaktPlasterMaps(2, 1), []);
 
   const placardTexture = useMemo(
     () =>
@@ -71,95 +76,107 @@ export function CenterDesk() {
   return (
     <group position={desk.position} rotation={desk.rotation}>
       <RigidBody type="fixed" friction={0} restitution={0}>
-        {/* Brass & Travertine Plinth */}
+        {/* Brushed Bronze Recessed Shadow Plinth */}
         <mesh position={[0, desk.plinthHeight / 2, 0]} receiveShadow castShadow>
           <boxGeometry
-            args={[desk.plinthWidth, desk.plinthHeight, desk.plinthDepth]}
+            args={[desk.pedestalWidth - 0.12, desk.plinthHeight, desk.pedestalDepth - 0.12]}
           />
-          <meshStandardMaterial color={colors.baseboard} roughness={0.55} />
+          <meshStandardMaterial
+            color="#2b241e"
+            metalness={0.65}
+            roughness={0.32}
+          />
         </mesh>
 
-        {/* Sculpted Tadelakt & Fluted Cedar Architect's Studio Table */}
-        <mesh
+        {/* Rounded Sculpted Tadelakt Studio Island */}
+        <RoundedBox
           ref={hitMeshRef}
+          args={[desk.pedestalWidth, desk.pedestalHeight, desk.pedestalDepth]}
+          radius={0.045}
+          smoothness={1}
           position={[0, desk.plinthHeight + desk.pedestalHeight / 2, 0]}
           castShadow
           receiveShadow
         >
-          <boxGeometry
-            args={[desk.pedestalWidth, desk.pedestalHeight, desk.pedestalDepth]}
-          />
           <meshStandardMaterial
+            map={plasterMaps.map || null}
+            bumpMap={plasterMaps.bumpMap || null}
+            bumpScale={0.014}
             color={colors.deskBody}
-            roughness={materials.deskRoughness}
+            roughness={0.55}
           />
-        </mesh>
+        </RoundedBox>
 
-        {/* Solid Atlas Cedar Countertop */}
-        <mesh
+        {/* Beveled Solid Walnut Overhanging Tabletop */}
+        <RoundedBox
+          args={[
+            desk.pedestalWidth + 0.16,
+            desk.topSlabThickness,
+            desk.pedestalDepth + 0.14,
+          ]}
+          radius={0.022}
+          smoothness={1}
           position={[0, topY + desk.topSlabThickness / 2, 0]}
           castShadow
           receiveShadow
         >
-          <boxGeometry
-            args={[
-              desk.pedestalWidth + 0.14,
-              desk.topSlabThickness,
-              desk.pedestalDepth + 0.12,
-            ]}
-          />
           <meshStandardMaterial
-            map={cedarMap || null}
-            color={colors.deskTop}
-            roughness={0.4}
+            map={oakMaps.map || null}
+            bumpMap={oakMaps.bumpMap || null}
+            bumpScale={0.008}
+            color="#6e472b"
+            roughness={0.28}
+            envMapIntensity={1.0}
           />
-        </mesh>
+        </RoundedBox>
       </RigidBody>
 
-      {/* Architect's Brass Dome Desk Lamp */}
+      {/* Architect's Brushed Brass Dome Desk Lamp */}
       <group position={[-0.64, topY + desk.topSlabThickness, -0.18]}>
         <mesh position={[0, 0.02, 0]}>
-          <cylinderGeometry args={[0.1, 0.12, 0.04, 16]} />
+          <cylinderGeometry args={[0.1, 0.12, 0.04, 14]} />
           <meshStandardMaterial
             color={colors.brass}
-            metalness={0.85}
-            roughness={0.2}
+            metalness={0.9}
+            roughness={0.18}
           />
         </mesh>
         <mesh position={[0, 0.18, 0]}>
-          <cylinderGeometry args={[0.018, 0.018, 0.32, 10]} />
+          <cylinderGeometry args={[0.016, 0.016, 0.32, 10]} />
           <meshStandardMaterial
             color={colors.brass}
-            metalness={0.85}
-            roughness={0.2}
+            metalness={0.9}
+            roughness={0.18}
           />
         </mesh>
-        <mesh position={[0, 0.34, 0]} castShadow>
+        <mesh position={[0, 0.34, 0]}>
           <sphereGeometry
-            args={[0.16, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.55]}
+            args={[0.16, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55]}
           />
           <meshStandardMaterial
             color={colors.brass}
-            emissive="#ffcf87"
-            emissiveIntensity={0.35}
-            metalness={0.78}
-            roughness={0.22}
+            emissive="#ffd494"
+            emissiveIntensity={0.4}
+            metalness={0.85}
+            roughness={0.18}
           />
         </mesh>
       </group>
 
-      {/* Handcrafted Ceramic Vessel on Right Side of Desk */}
-      <mesh
-        position={[0.66, topY + desk.topSlabThickness + 0.12, -0.2]}
-        castShadow
-      >
-        <cylinderGeometry args={[0.06, 0.09, 0.24, 14]} />
-        <meshStandardMaterial color={colors.zelligeEmerald} roughness={0.35} />
+      {/* Glazed Moroccan Ceramic Vessel */}
+      <mesh position={[0.66, topY + desk.topSlabThickness + 0.13, -0.2]}>
+        <cylinderGeometry args={[0.055, 0.095, 0.25, 14]} />
+        <meshStandardMaterial
+          color={colors.zelligeEmerald}
+          roughness={0.14}
+          metalness={0.12}
+          envMapIntensity={1.2}
+        />
       </mesh>
 
       {/* Angled Interactive Curator Dossier Placard */}
       <group
-        position={[-0.02, placardY + 0.03, 0.08]}
+        position={[-0.02, placardY + 0.025, 0.08]}
         rotation={[desk.placardTilt, 0, 0]}
       >
         <mesh castShadow>
@@ -168,11 +185,11 @@ export function CenterDesk() {
           />
           <meshStandardMaterial
             ref={trimMaterialRef}
-            color={isFocused ? colors.accentBlue : colors.frameIdle}
+            color={isFocused ? colors.accentBlue : '#2a221c'}
             emissive={colors.accentBlue}
             emissiveIntensity={0}
-            roughness={0.35}
-            metalness={0.2}
+            roughness={0.32}
+            metalness={0.25}
           />
         </mesh>
 

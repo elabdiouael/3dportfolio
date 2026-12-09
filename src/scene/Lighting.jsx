@@ -7,21 +7,19 @@ export function Lighting() {
 
   return (
     <>
-      <ambientLight
-        intensity={lighting.ambientIntensity}
-        color={colors.skyLightColor}
-      />
+      <ambientLight intensity={0.68} color={colors.skyLightColor} />
 
       <hemisphereLight
-        skyColor={colors.skyLightColor}
-        groundColor={colors.groundBounceColor}
-        intensity={lighting.hemisphereIntensity}
+        skyColor="#fffaf0"
+        groundColor="#d6c0a3"
+        intensity={0.85}
       />
 
+      {/* Golden-Hour Architectural Sun Streaming Through Windows & Skylight */}
       <directionalLight
         position={lighting.directionalPosition}
-        intensity={lighting.directionalIntensity}
-        color={colors.sunColor}
+        intensity={2.45}
+        color="#fff1d6"
         castShadow
         shadow-mapSize-width={lighting.shadowMapSize}
         shadow-mapSize-height={lighting.shadowMapSize}
@@ -32,23 +30,33 @@ export function Lighting() {
         shadow-camera-top={lighting.shadowCameraBounds}
         shadow-camera-bottom={-lighting.shadowCameraBounds}
         shadow-bias={lighting.shadowBias}
+        shadow-normalBias={0.02}
       />
 
-      {/* Central Patio Skylight Daylight Fill */}
+      {/* Double-Height Atrium Sputnik Chandelier Warm Specular Light */}
       <pointLight
-        position={lighting.skylightFillPosition}
-        intensity={lighting.skylightFillIntensity}
-        color={colors.skyLightColor}
-        distance={22}
+        position={[0.4, 4.8, 0.2]}
+        intensity={1.4}
+        color="#ffe3b3"
+        distance={20}
         decay={1.3}
       />
 
-      {/* Moroccan Salon Warm Lantern Ambience */}
+      {/* Moroccan Salon Warm Interior Glow */}
       <pointLight
         position={lighting.salonWarmPosition}
-        intensity={lighting.salonWarmIntensity}
-        color="#ffe6bd"
-        distance={14}
+        intensity={1.15}
+        color="#ffe0b2"
+        distance={15}
+        decay={1.4}
+      />
+
+      {/* Mezzanine & Kitchenette Warm Accent Fill */}
+      <pointLight
+        position={[1.8, 2.3, -9.2]}
+        intensity={0.9}
+        color="#ffe6be"
+        distance={12}
         decay={1.5}
       />
     </>

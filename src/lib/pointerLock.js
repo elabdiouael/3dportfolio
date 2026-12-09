@@ -1,5 +1,6 @@
 export function requestGalleryPointerLock() {
   if (typeof document === 'undefined') return;
+  if (new URLSearchParams(window.location.search).has('nolock')) return;
   const isCoarse = window.matchMedia?.('(pointer: coarse)')?.matches;
   if (isCoarse) return;
 
