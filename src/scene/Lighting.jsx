@@ -3,23 +3,28 @@
 import { SCENE_CONFIG } from '@/config/scene.config';
 
 export function Lighting() {
-  const { lighting, colors } = SCENE_CONFIG;
+  const { lighting, colors, desk } = SCENE_CONFIG;
 
   return (
     <>
-      <ambientLight intensity={0.68} color={colors.skyLightColor} />
-
-      <hemisphereLight
-        skyColor="#fffaf0"
-        groundColor="#d6c0a3"
-        intensity={0.85}
+      {/* Subtle baseline fill so architectural corners retain authentic depth */}
+      <ambientLight
+        intensity={lighting.ambientIntensity}
+        color={colors.skyLightColor}
       />
 
-      {/* Golden-Hour Architectural Sun Streaming Through Windows & Skylight */}
+      {/* Cool Mediterranean sky bounce paired with warm terracotta/oak floor bounce */}
+      <hemisphereLight
+        skyColor="#e2eefb"
+        groundColor={colors.groundBounceColor}
+        intensity={lighting.hemisphereIntensity}
+      />
+
+      {/* Golden-Hour 5200K Mediterranean Directional Sunlight (2048 PCFSoft, calibrated bias) */}
       <directionalLight
         position={lighting.directionalPosition}
-        intensity={2.45}
-        color="#fff1d6"
+        intensity={lighting.directionalIntensity}
+        color={colors.sunColor}
         castShadow
         shadow-mapSize-width={lighting.shadowMapSize}
         shadow-mapSize-height={lighting.shadowMapSize}
@@ -30,34 +35,54 @@ export function Lighting() {
         shadow-camera-top={lighting.shadowCameraBounds}
         shadow-camera-bottom={-lighting.shadowCameraBounds}
         shadow-bias={lighting.shadowBias}
-        shadow-normalBias={0.02}
+        shadow-normalBias={lighting.shadowNormalBias}
       />
 
-      {/* Double-Height Atrium Sputnik Chandelier Warm Specular Light */}
+      {/* Warm 2700K Practical Light: Atrium Sputnik Chandelier */}
       <pointLight
-        position={[0.4, 4.8, 0.2]}
-        intensity={1.4}
-        color="#ffe3b3"
-        distance={20}
-        decay={1.3}
+        position={[0.5, 4.7, 0.8]}
+        intensity={lighting.chandelierIntensity}
+        color="#ffdba6"
+        distance={16}
+        decay={1.8}
       />
 
-      {/* Moroccan Salon Warm Interior Glow */}
+      {/* Warm 2700K Practical Light: Corner Sedari Moroccan Brass Lamp */}
       <pointLight
-        position={lighting.salonWarmPosition}
-        intensity={1.15}
-        color="#ffe0b2"
-        distance={15}
-        decay={1.4}
+        position={[-4.8, 1.05, 11.15]}
+        intensity={lighting.salonLampIntensity}
+        color="#ffcf8c"
+        distance={8.5}
+        decay={2.0}
+      />
+      <pointLight
+        position={[4.8, 1.05, 11.15]}
+        intensity={lighting.salonLampIntensity}
+        color="#ffcf8c"
+        distance={8.5}
+        decay={2.0}
       />
 
-      {/* Mezzanine & Kitchenette Warm Accent Fill */}
+      {/* Warm 2700K Practical Light: Architect's Brass Dome Desk Lamp Pool */}
       <pointLight
-        position={[1.8, 2.3, -9.2]}
-        intensity={0.9}
-        color="#ffe6be"
-        distance={12}
-        decay={1.5}
+        position={[
+          desk.position[0] - 0.64,
+          desk.plinthHeight + desk.pedestalHeight + desk.topSlabThickness + 0.28,
+          desk.position[2] - 0.18,
+        ]}
+        intensity={lighting.deskLampIntensity}
+        color="#ffd394"
+        distance={4.5}
+        decay={2.0}
+      />
+
+      {/* Warm Subtle Soffit Fill Under Mezzanine Kitchenette */}
+      <pointLight
+        position={[2.2, 2.35, -9.4]}
+        intensity={1.1}
+        color="#ffddb0"
+        distance={9.5}
+        decay={1.9}
       />
     </>
   );

@@ -3,7 +3,7 @@
 import { useMemo } from 'react';
 import { RigidBody } from '@react-three/rapier';
 import { SCENE_CONFIG } from '@/config/scene.config';
-import { getOakFloorMaps } from '@/lib/createArchitecturalTextures';
+import { getWoodPBR } from '@/lib/createPBRMaterials';
 
 const SPUTNIK_ARMS = [
   [0.65, 0.22, 0.15],
@@ -21,23 +21,18 @@ const SPUTNIK_ARMS = [
 function SputnikChandelier({ position, dropLength = 1.25 }) {
   return (
     <group position={position}>
-      {/* Ceiling Canopy & Slender Brushed Brass Drop Rod */}
       <mesh position={[0, dropLength / 2, 0]}>
-        <cylinderGeometry args={[0.012, 0.012, dropLength, 10]} />
-        <meshStandardMaterial color="#c99e4c" metalness={0.88} roughness={0.2} />
+        <cylinderGeometry args={[0.013, 0.013, dropLength, 10]} />
+        <meshStandardMaterial color="#c99e4c" metalness={0.9} roughness={0.2} />
       </mesh>
       <mesh position={[0, dropLength - 0.02, 0]}>
         <cylinderGeometry args={[0.09, 0.09, 0.03, 16]} />
-        <meshStandardMaterial color="#c99e4c" metalness={0.88} roughness={0.2} />
+        <meshStandardMaterial color="#c99e4c" metalness={0.9} roughness={0.2} />
       </mesh>
-
-      {/* Central Turned Brass Hub */}
       <mesh>
         <sphereGeometry args={[0.075, 16, 16]} />
-        <meshStandardMaterial color="#d4ab58" metalness={0.9} roughness={0.18} />
+        <meshStandardMaterial color="#d4ab58" metalness={0.92} roughness={0.18} />
       </mesh>
-
-      {/* Radiating Brass Spokes + Warm Frosted Glass Globe Bulbs */}
       {SPUTNIK_ARMS.map(([ax, ay, az], idx) => {
         const len = Math.hypot(ax, ay, az);
         return (
@@ -50,20 +45,16 @@ function SputnikChandelier({ position, dropLength = 1.25 }) {
                 -Math.atan2(ax, Math.hypot(ay, az)),
               ]}
             >
-              <cylinderGeometry args={[0.008, 0.008, len, 8]} />
-              <meshStandardMaterial
-                color="#c99e4c"
-                metalness={0.88}
-                roughness={0.22}
-              />
+              <cylinderGeometry args={[0.009, 0.009, len, 8]} />
+              <meshStandardMaterial color="#c99e4c" metalness={0.9} roughness={0.2} />
             </mesh>
             <mesh position={[ax, ay, az]}>
               <sphereGeometry args={[0.068, 14, 14]} />
               <meshStandardMaterial
                 color="#fff9eb"
                 emissive="#ffdf9e"
-                emissiveIntensity={2.4}
-                roughness={0.15}
+                emissiveIntensity={2.6}
+                roughness={0.14}
               />
             </mesh>
           </group>
@@ -78,14 +69,14 @@ function RecessedDownlight({ position }) {
     <group position={position}>
       <mesh>
         <cylinderGeometry args={[0.09, 0.09, 0.015, 16]} />
-        <meshStandardMaterial color="#2a241f" metalness={0.6} roughness={0.35} />
+        <meshStandardMaterial color="#231f1c" metalness={0.75} roughness={0.32} />
       </mesh>
       <mesh position={[0, -0.009, 0]}>
-        <cylinderGeometry args={[0.065, 0.065, 0.008, 16]} />
+        <cylinderGeometry args={[0.064, 0.064, 0.008, 16]} />
         <meshStandardMaterial
           color="#fffaf0"
-          emissive="#ffe6ba"
-          emissiveIntensity={2.0}
+          emissive="#ffe2ab"
+          emissiveIntensity={2.2}
         />
       </mesh>
     </group>
@@ -94,7 +85,7 @@ function RecessedDownlight({ position }) {
 
 export function Ceiling() {
   const { room, skylight, colors } = SCENE_CONFIG;
-  const oakMaps = useMemo(() => getOakFloorMaps(3, 1), []);
+  const cedarPBR = useMemo(() => getWoodPBR(3, 1, true), []);
 
   const t = room.wallThickness;
   const centralWidth = room.patioHalfWidth * 2 + t * 2;
@@ -129,36 +120,24 @@ export function Ceiling() {
     <group>
       <RigidBody type="fixed" friction={0} restitution={0}>
         {/* Double-Height Coffered Roof */}
-        <mesh position={[0, highSlabY, centralNorthZ + northSlabDepth / 2]}>
-          <boxGeometry
-            args={[centralWidth, room.ceilingThickness, northSlabDepth]}
-          />
+        <mesh position={[0, highSlabY, centralNorthZ + northSlabDepth / 2]} castShadow>
+          <boxGeometry args={[centralWidth, room.ceilingThickness, northSlabDepth]} />
           <meshStandardMaterial color={colors.ceiling} roughness={0.86} />
         </mesh>
-        <mesh position={[0, highSlabY, centralSouthZ - southSlabDepth / 2]}>
-          <boxGeometry
-            args={[centralWidth, room.ceilingThickness, southSlabDepth]}
-          />
+        <mesh position={[0, highSlabY, centralSouthZ - southSlabDepth / 2]} castShadow>
+          <boxGeometry args={[centralWidth, room.ceilingThickness, southSlabDepth]} />
           <meshStandardMaterial color={colors.ceiling} roughness={0.86} />
         </mesh>
-        <mesh
-          position={[-(skylight.width / 2 + sideSlabWidth / 2), highSlabY, 0]}
-        >
-          <boxGeometry
-            args={[sideSlabWidth, room.ceilingThickness, skylight.depth]}
-          />
+        <mesh position={[-(skylight.width / 2 + sideSlabWidth / 2), highSlabY, 0]} castShadow>
+          <boxGeometry args={[sideSlabWidth, room.ceilingThickness, skylight.depth]} />
           <meshStandardMaterial color={colors.ceiling} roughness={0.86} />
         </mesh>
-        <mesh
-          position={[skylight.width / 2 + sideSlabWidth / 2, highSlabY, 0]}
-        >
-          <boxGeometry
-            args={[sideSlabWidth, room.ceilingThickness, skylight.depth]}
-          />
+        <mesh position={[skylight.width / 2 + sideSlabWidth / 2, highSlabY, 0]} castShadow>
+          <boxGeometry args={[sideSlabWidth, room.ceilingThickness, skylight.depth]} />
           <meshStandardMaterial color={colors.ceiling} roughness={0.86} />
         </mesh>
 
-        {/* Clear Architectural Skylight Glass */}
+        {/* Skylight Glass */}
         <mesh
           position={[
             0,
@@ -167,39 +146,33 @@ export function Ceiling() {
           ]}
         >
           <boxGeometry
-            args={[
-              skylight.width + 0.3,
-              skylight.glassThickness,
-              skylight.depth + 0.3,
-            ]}
+            args={[skylight.width + 0.3, skylight.glassThickness, skylight.depth + 0.3]}
           />
-          <meshStandardMaterial
+          <meshPhysicalMaterial
             color="#eef7ff"
             transparent
-            opacity={0.16}
-            roughness={0.08}
-            metalness={0.1}
+            opacity={0.14}
+            roughness={0.04}
+            clearcoat={1.0}
           />
         </mesh>
 
         {/* Wing & Salon Ceilings */}
-        <mesh position={[-wingCenterX, wingSlabY, 0]}>
+        <mesh position={[-wingCenterX, wingSlabY, 0]} castShadow>
           <boxGeometry args={[wingSpanX, room.ceilingThickness, wingSpanZ]} />
           <meshStandardMaterial color={colors.ceiling} roughness={0.86} />
         </mesh>
-        <mesh position={[wingCenterX, wingSlabY, 0]}>
+        <mesh position={[wingCenterX, wingSlabY, 0]} castShadow>
           <boxGeometry args={[wingSpanX, room.ceilingThickness, wingSpanZ]} />
           <meshStandardMaterial color={colors.ceiling} roughness={0.86} />
         </mesh>
-        <mesh position={[0, wingSlabY, salonCenterZ]}>
-          <boxGeometry
-            args={[centralWidth, room.ceilingThickness, salonDepth]}
-          />
+        <mesh position={[0, wingSlabY, salonCenterZ]} castShadow>
+          <boxGeometry args={[centralWidth, room.ceilingThickness, salonDepth]} />
           <meshStandardMaterial color={colors.ceiling} roughness={0.86} />
         </mesh>
       </RigidBody>
 
-      {/* Architectural Walnut Skylight Beams */}
+      {/* Oiled Cedar Skylight Louver Beams */}
       {louverZList.map((zPos) => (
         <mesh
           key={zPos}
@@ -207,41 +180,35 @@ export function Ceiling() {
           castShadow
         >
           <boxGeometry
-            args={[
-              skylight.width - 0.04,
-              skylight.louverHeight,
-              skylight.louverThickness,
-            ]}
+            args={[skylight.width - 0.04, skylight.louverHeight, skylight.louverThickness]}
           />
           <meshStandardMaterial
-            map={oakMaps.map || null}
-            color="#6e482b"
-            roughness={0.42}
+            map={cedarPBR.map || null}
+            normalMap={cedarPBR.normalMap || null}
+            roughnessMap={cedarPBR.roughnessMap || null}
+            roughness={1.0}
           />
         </mesh>
       ))}
 
-      {/* Salon Walnut Ceiling Coffer Trim Beams */}
+      {/* Salon Oiled Cedar Ceiling Beams */}
       {[7.0, 8.6, 10.2, 11.6].map((zPos) => (
-        <mesh
-          key={`beam-${zPos}`}
-          position={[0, room.wingHeight - 0.09, zPos]}
-          castShadow
-        >
-          <boxGeometry args={[room.patioHalfWidth * 2 - 0.1, 0.16, 0.13]} />
+        <mesh key={`beam-${zPos}`} position={[0, room.wingHeight - 0.09, zPos]} castShadow>
+          <boxGeometry args={[room.patioHalfWidth * 2 - 0.1, 0.16, 0.14]} />
           <meshStandardMaterial
-            map={oakMaps.map || null}
-            color="#6e482b"
-            roughness={0.42}
+            map={cedarPBR.map || null}
+            normalMap={cedarPBR.normalMap || null}
+            roughnessMap={cedarPBR.roughnessMap || null}
+            roughness={1.0}
           />
         </mesh>
       ))}
 
-      {/* Sculptural Double-Height Brass Sputnik Chandeliers (inspired by images.jpg) */}
+      {/* Sculptural Brushed-Brass Sputnik Chandeliers */}
       <SputnikChandelier position={[0.65, room.height - 1.35, 1.4]} dropLength={1.35} />
       <SputnikChandelier position={[-0.75, room.height - 1.05, -2.6]} dropLength={1.05} />
 
-      {/* Recessed Architectural LED Pot-Lights Across Wings & Salon */}
+      {/* Recessed Architectural Downlights */}
       {[
         [-8.3, room.wingHeight - 0.01, -3.2],
         [-8.3, room.wingHeight - 0.01, 3.2],

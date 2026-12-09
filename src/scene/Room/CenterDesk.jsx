@@ -13,20 +13,22 @@ import {
   unregisterExhibitMesh,
 } from '@/hooks/useFocusRaycast';
 import {
-  getOakFloorMaps,
-  getTadelaktPlasterMaps,
-} from '@/lib/createArchitecturalTextures';
+  getTadelaktPBR,
+  getWoodPBR,
+} from '@/lib/createPBRMaterials';
 import { createPlaceholderTexture } from '@/lib/createPlaceholderTexture';
+import { createCeramicVaseGeometry } from '@/lib/createSculptedGeometries';
 import { useGameStore } from '@/store/useGameStore';
 
 export function CenterDesk() {
-  const { desk, colors } = SCENE_CONFIG;
+  const { desk, colors, floorLayers } = SCENE_CONFIG;
   const isFocused = useGameStore((s) => s.focusedId === ABOUT_EXHIBIT.id);
 
   const hitMeshRef = useRef(null);
   const trimMaterialRef = useRef(null);
-  const oakMaps = useMemo(() => getOakFloorMaps(2, 1), []);
-  const plasterMaps = useMemo(() => getTadelaktPlasterMaps(2, 1), []);
+  const walnutPBR = useMemo(() => getWoodPBR(0.28, 1.0, true), []);
+  const tadelaktPBR = useMemo(() => getTadelaktPBR(2, 1), []);
+  const vaseGeometry = useMemo(() => createCeramicVaseGeometry(), []);
 
   const placardTexture = useMemo(
     () =>
@@ -51,9 +53,10 @@ export function CenterDesk() {
 
   useEffect(() => {
     return () => {
+      vaseGeometry.dispose();
       if (placardTexture) placardTexture.dispose();
     };
-  }, [placardTexture]);
+  }, [vaseGeometry, placardTexture]);
 
   useFrame((_, delta) => {
     const mat = trimMaterialRef.current;
@@ -71,43 +74,44 @@ export function CenterDesk() {
   });
 
   const topY = desk.plinthHeight + desk.pedestalHeight;
-  const placardY = topY + desk.topSlabThickness + desk.placardHeight;
+  const surfaceY = topY + desk.topSlabThickness;
+  const placardY = surfaceY + desk.placardHeight;
 
   return (
-    <group position={desk.position} rotation={desk.rotation}>
+    <group
+      position={[desk.position[0], floorLayers.stoneTopY, desk.position[2]]}
+      rotation={desk.rotation}
+    >
       <RigidBody type="fixed" friction={0} restitution={0}>
-        {/* Brushed Bronze Recessed Shadow Plinth */}
+        {/* Recessed Dark-Bronze Shadow Base Plinth */}
         <mesh position={[0, desk.plinthHeight / 2, 0]} receiveShadow castShadow>
           <boxGeometry
             args={[desk.pedestalWidth - 0.12, desk.plinthHeight, desk.pedestalDepth - 0.12]}
           />
-          <meshStandardMaterial
-            color="#2b241e"
-            metalness={0.65}
-            roughness={0.32}
-          />
+          <meshStandardMaterial color={colors.darkBronze} metalness={0.75} roughness={0.32} />
         </mesh>
 
-        {/* Rounded Sculpted Tadelakt Studio Island */}
+        {/* Hand-Troweled Tadelakt Sculpted Desk Body */}
         <RoundedBox
           ref={hitMeshRef}
           args={[desk.pedestalWidth, desk.pedestalHeight, desk.pedestalDepth]}
-          radius={0.045}
-          smoothness={1}
+          radius={0.04}
+          smoothness={2}
           position={[0, desk.plinthHeight + desk.pedestalHeight / 2, 0]}
           castShadow
           receiveShadow
         >
           <meshStandardMaterial
-            map={plasterMaps.map || null}
-            bumpMap={plasterMaps.bumpMap || null}
-            bumpScale={0.014}
+            map={tadelaktPBR.map || null}
+            normalMap={tadelaktPBR.normalMap || null}
+            normalScale={[0.45, 0.45]}
+            roughnessMap={tadelaktPBR.roughnessMap || null}
             color={colors.deskBody}
-            roughness={0.55}
+            roughness={1.0}
           />
         </RoundedBox>
 
-        {/* Beveled Solid Walnut Overhanging Tabletop */}
+        {/* Beveled Oiled Walnut Overhanging Countertop */}
         <RoundedBox
           args={[
             desk.pedestalWidth + 0.16,
@@ -115,92 +119,132 @@ export function CenterDesk() {
             desk.pedestalDepth + 0.14,
           ]}
           radius={0.022}
-          smoothness={1}
+          smoothness={2}
           position={[0, topY + desk.topSlabThickness / 2, 0]}
           castShadow
           receiveShadow
         >
           <meshStandardMaterial
-            map={oakMaps.map || null}
-            bumpMap={oakMaps.bumpMap || null}
-            bumpScale={0.008}
-            color="#6e472b"
-            roughness={0.28}
-            envMapIntensity={1.0}
+            map={walnutPBR.map || null}
+            normalMap={walnutPBR.normalMap || null}
+            normalScale={[0.45, 0.45]}
+            roughnessMap={walnutPBR.roughnessMap || null}
+            roughness={0.95}
           />
         </RoundedBox>
       </RigidBody>
 
-      {/* Architect's Brushed Brass Dome Desk Lamp */}
-      <group position={[-0.64, topY + desk.topSlabThickness, -0.18]}>
-        <mesh position={[0, 0.02, 0]}>
-          <cylinderGeometry args={[0.1, 0.12, 0.04, 14]} />
+      {/* Detailed Architect's Brushed Brass Dome Lamp (Stepped Base + Turned Stem + Inner Reflector + Bulb) */}
+      <group position={[-0.64, surfaceY, -0.18]}>
+        <mesh position={[0, 0.015, 0]} castShadow>
+          <cylinderGeometry args={[0.115, 0.128, 0.03, 24]} />
+          <meshStandardMaterial color={colors.brass} metalness={0.9} roughness={0.2} />
+        </mesh>
+        <mesh position={[0, 0.038, 0]}>
+          <cylinderGeometry args={[0.075, 0.095, 0.018, 20]} />
+          <meshStandardMaterial color={colors.brass} metalness={0.9} roughness={0.18} />
+        </mesh>
+        <mesh position={[0, 0.2, 0]} castShadow>
+          <cylinderGeometry args={[0.014, 0.017, 0.32, 14]} />
+          <meshStandardMaterial color={colors.brass} metalness={0.9} roughness={0.2} />
+        </mesh>
+        {/* Outer Brushed Brass Dome */}
+        <mesh position={[0, 0.36, 0]} castShadow>
+          <sphereGeometry args={[0.165, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.52]} />
           <meshStandardMaterial
             color={colors.brass}
-            metalness={0.9}
-            roughness={0.18}
+            metalness={0.88}
+            roughness={0.2}
+            side={THREE.FrontSide}
           />
         </mesh>
-        <mesh position={[0, 0.18, 0]}>
-          <cylinderGeometry args={[0.016, 0.016, 0.32, 10]} />
+        {/* Warm Inner Brass Reflector Lining */}
+        <mesh position={[0, 0.358, 0]}>
+          <sphereGeometry args={[0.158, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.52]} />
           <meshStandardMaterial
-            color={colors.brass}
-            metalness={0.9}
-            roughness={0.18}
+            color="#ffe6b0"
+            emissive="#ffca78"
+            emissiveIntensity={1.2}
+            side={THREE.BackSide}
           />
         </mesh>
-        <mesh position={[0, 0.34, 0]}>
-          <sphereGeometry
-            args={[0.16, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55]}
-          />
+        {/* Luminous Warm Filament Bulb */}
+        <mesh position={[0, 0.33, 0]}>
+          <sphereGeometry args={[0.036, 14, 14]} />
           <meshStandardMaterial
-            color={colors.brass}
-            emissive="#ffd494"
-            emissiveIntensity={0.4}
-            metalness={0.85}
-            roughness={0.18}
+            color="#fff9e8"
+            emissive="#ffda94"
+            emissiveIntensity={2.8}
           />
         </mesh>
       </group>
 
-      {/* Glazed Moroccan Ceramic Vessel */}
-      <mesh position={[0.66, topY + desk.topSlabThickness + 0.13, -0.2]}>
-        <cylinderGeometry args={[0.055, 0.095, 0.25, 14]} />
-        <meshStandardMaterial
-          color={colors.zelligeEmerald}
+      {/* Sculpted Glazed Moroccan Ceramic Amphora Vase (Replaces Primitive Green Cone!) */}
+      <mesh
+        geometry={vaseGeometry}
+        position={[0.66, surfaceY, -0.18]}
+        castShadow
+        receiveShadow
+      >
+        <meshPhysicalMaterial
+          color="#0e5b47"
           roughness={0.14}
-          metalness={0.12}
-          envMapIntensity={1.2}
+          metalness={0.05}
+          clearcoat={0.95}
+          clearcoatRoughness={0.08}
         />
       </mesh>
 
-      {/* Angled Interactive Curator Dossier Placard */}
+      {/* Framed Beveled Portfolio Centerpiece Display with Glass Cover */}
       <group
         position={[-0.02, placardY + 0.025, 0.08]}
         rotation={[desk.placardTilt, 0, 0]}
       >
-        <mesh castShadow>
-          <boxGeometry
-            args={[desk.placardWidth, desk.placardHeight, desk.placardDepth]}
-          />
+        <RoundedBox
+          args={[desk.placardWidth, desk.placardHeight, desk.placardDepth]}
+          radius={0.012}
+          smoothness={2}
+          castShadow
+        >
           <meshStandardMaterial
             ref={trimMaterialRef}
-            color={isFocused ? colors.accentBlue : '#2a221c'}
+            color={isFocused ? colors.accentBlue : colors.darkBronze}
             emissive={colors.accentBlue}
             emissiveIntensity={0}
-            roughness={0.32}
-            metalness={0.25}
+            roughness={0.3}
+            metalness={0.72}
           />
-        </mesh>
+        </RoundedBox>
 
+        {/* Crisp Archival Display Surface */}
         <mesh
           position={[0, desk.placardHeight / 2 + 0.002, 0]}
           rotation={[-Math.PI / 2, 0, 0]}
         >
-          <planeGeometry
-            args={[desk.placardWidth - 0.06, desk.placardDepth - 0.06]}
+          <planeGeometry args={[desk.placardWidth - 0.06, desk.placardDepth - 0.06]} />
+          <meshStandardMaterial
+            map={placardTexture || null}
+            emissiveMap={placardTexture || null}
+            emissive="#ffffff"
+            emissiveIntensity={0.08}
+            roughness={0.35}
           />
-          <meshBasicMaterial map={placardTexture || null} toneMapped={false} />
+        </mesh>
+
+        {/* Subtle Clearcoated Anti-Reflective Glass Screen Sheet */}
+        <mesh
+          position={[0, desk.placardHeight / 2 + 0.0045, 0]}
+          rotation={[-Math.PI / 2, 0, 0]}
+        >
+          <planeGeometry args={[desk.placardWidth - 0.05, desk.placardDepth - 0.05]} />
+          <meshPhysicalMaterial
+            color="#ffffff"
+            transparent
+            opacity={0.04}
+            roughness={0.05}
+            clearcoat={0.85}
+            reflectivity={0.6}
+          />
         </mesh>
       </group>
     </group>

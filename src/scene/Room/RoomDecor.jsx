@@ -1,49 +1,76 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { RoundedBox } from '@react-three/drei';
 import { CuboidCollider, RigidBody } from '@react-three/rapier';
 import { SCENE_CONFIG } from '@/config/scene.config';
 import {
-  getOakFloorMaps,
-  getZelligeMaps,
-} from '@/lib/createArchitecturalTextures';
+  getWoodPBR,
+  getZelligePBR,
+} from '@/lib/createPBRMaterials';
+import {
+  createBotanicalLeafGeometry,
+  createCeramicVaseGeometry,
+} from '@/lib/createSculptedGeometries';
 
-function IndoorBotanicalPalm({ position, scale = 1 }) {
-  const leafAngles = [0, 0.9, 1.8, 2.7, 3.6, 4.5, 5.4];
+const BOTANICAL_LEAVES = [
+  { yaw: 0.0, stemH: 0.62, tilt: 0.34, scale: 1.05, color: '#3b572d' },
+  { yaw: 0.88, stemH: 0.78, tilt: 0.25, scale: 1.15, color: '#456436' },
+  { yaw: 1.78, stemH: 0.56, tilt: 0.42, scale: 0.95, color: '#344f27' },
+  { yaw: 2.65, stemH: 0.86, tilt: 0.2, scale: 1.2, color: '#4d6e3d' },
+  { yaw: 3.55, stemH: 0.66, tilt: 0.36, scale: 1.0, color: '#3c582e' },
+  { yaw: 4.42, stemH: 0.82, tilt: 0.28, scale: 1.12, color: '#496a39' },
+  { yaw: 5.3, stemH: 0.58, tilt: 0.44, scale: 0.92, color: '#38522b' },
+  { yaw: 0.45, stemH: 0.96, tilt: 0.14, scale: 0.98, color: '#537642' },
+  { yaw: 2.25, stemH: 0.92, tilt: 0.18, scale: 0.95, color: '#4c6d3b' },
+  { yaw: 4.05, stemH: 0.94, tilt: 0.16, scale: 0.96, color: '#50723f' },
+];
+
+function SculptedIndoorPlant({ position, scale = 1, leafGeo }) {
+  const { floorLayers } = SCENE_CONFIG;
   return (
-    <group position={position} scale={scale}>
-      {/* Ribbed Matte Ceramic Planter + Walnut Stand (inspired by ref2.png) */}
-      <mesh position={[0, 0.14, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[0.22, 0.22, 0.28, 18]} />
-        <meshStandardMaterial color="#634127" roughness={0.52} />
+    <group position={[position[0], floorLayers.stoneTopY, position[2]]} scale={scale}>
+      {/* Walnut Ring Stand */}
+      <mesh position={[0, 0.11, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[0.23, 0.24, 0.22, 20]} />
+        <meshStandardMaterial color="#583720" roughness={0.44} />
       </mesh>
-      <mesh position={[0, 0.44, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[0.26, 0.21, 0.42, 20]} />
-        <meshStandardMaterial color="#3c3a37" roughness={0.68} />
+      {/* Textured Matte Terracotta / Charcoal Ceramic Planter */}
+      <mesh position={[0, 0.42, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[0.27, 0.21, 0.46, 22]} />
+        <meshStandardMaterial color="#36322f" roughness={0.72} />
+      </mesh>
+      {/* Dark Organic Potting Soil Disk */}
+      <mesh position={[0, 0.635, 0]} receiveShadow>
+        <cylinderGeometry args={[0.25, 0.25, 0.03, 20]} />
+        <meshStandardMaterial color="#261c15" roughness={0.96} />
       </mesh>
 
-      {/* Multi-Cane Stems + Fan-Arranged Arching Fronds */}
-      {leafAngles.map((ang, idx) => (
-        <group key={idx} position={[0, 0.62, 0]} rotation={[0, ang, 0]}>
+      {/* Multi-Tier Curved Arched Botanical Foliage with Central Midribs */}
+      {BOTANICAL_LEAVES.map((leaf, idx) => (
+        <group key={idx} position={[0, 0.63, 0]} rotation={[0, leaf.yaw, 0]}>
           <mesh
-            position={[0.16, 0.36 + (idx % 2) * 0.12, 0]}
-            rotation={[0, 0, -0.32]}
+            position={[0, leaf.stemH * 0.48, leaf.stemH * 0.16]}
+            rotation={[leaf.tilt, 0, 0]}
             castShadow
           >
-            <cylinderGeometry args={[0.012, 0.018, 0.78, 8]} />
-            <meshStandardMaterial color="#4a6339" roughness={0.75} />
+            <cylinderGeometry args={[0.008, 0.014, leaf.stemH, 8]} />
+            <meshStandardMaterial color="#3c542d" roughness={0.72} />
           </mesh>
           <mesh
-            position={[0.42, 0.72 + (idx % 2) * 0.14, 0]}
-            rotation={[0, 0, -0.78]}
-            scale={[0.85, 0.05, 0.22]}
+            geometry={leafGeo}
+            position={[0, leaf.stemH * 0.9, leaf.stemH * 0.3]}
+            rotation={[leaf.tilt * 0.6, 0, 0]}
+            scale={leaf.scale}
             castShadow
+            receiveShadow
           >
-            <sphereGeometry args={[0.42, 10, 8]} />
-            <meshStandardMaterial
-              color={idx % 2 === 0 ? '#4e6b3b' : '#607f4a'}
-              roughness={0.76}
+            <meshPhysicalMaterial
+              color={leaf.color}
+              roughness={0.48}
+              clearcoat={0.28}
+              clearcoatRoughness={0.45}
+              side={2}
             />
           </mesh>
         </group>
@@ -52,48 +79,47 @@ function IndoorBotanicalPalm({ position, scale = 1 }) {
   );
 }
 
-function BlossomPlinthNiche({ position, rotation = [0, 0, 0], oakMaps }) {
-  const petals = [
-    [0, 0.44, 0],
-    [0.07, 0.41, 0.04],
-    [-0.07, 0.42, -0.03],
-    [0.04, 0.47, -0.06],
-    [-0.05, 0.45, 0.06],
-    [0.09, 0.38, -0.04],
+function BlossomPlinthNiche({ position, rotation = [0, 0, 0], oakPBR, vaseGeo }) {
+  const { floorLayers } = SCENE_CONFIG;
+  const blossoms = [
+    [0, 0.4, 0],
+    [0.065, 0.38, 0.035],
+    [-0.06, 0.39, -0.03],
+    [0.035, 0.43, -0.055],
+    [-0.045, 0.41, 0.055],
   ];
 
   return (
-    <group position={position} rotation={rotation}>
-      {/* Warm Oak Architectural Plinth Bench (directly inspired by ref1.png) */}
+    <group position={[position[0], floorLayers.woodTopY, position[2]]} rotation={rotation}>
       <RoundedBox
         args={[1.55, 0.24, 0.56]}
         radius={0.02}
-        smoothness={1}
+        smoothness={2}
         position={[0, 0.12, 0]}
         castShadow
         receiveShadow
       >
         <meshStandardMaterial
-          map={oakMaps.map || null}
-          color="#c89a67"
-          roughness={0.38}
+          map={oakPBR.map || null}
+          normalMap={oakPBR.normalMap || null}
+          roughnessMap={oakPBR.roughnessMap || null}
+          roughness={1.0}
         />
       </RoundedBox>
 
-      {/* Dark Tapered Ceramic Vessel + Cluster of White Blossoms (ref1.png) */}
       <group position={[0.32, 0.24, 0]}>
-        <mesh position={[0, 0.14, 0]}>
-          <cylinderGeometry args={[0.07, 0.11, 0.28, 14]} />
-          <meshStandardMaterial
-            color="#2b2623"
-            roughness={0.3}
-            metalness={0.15}
+        <mesh geometry={vaseGeo} scale={0.85} castShadow>
+          <meshPhysicalMaterial
+            color="#292421"
+            roughness={0.22}
+            clearcoat={0.8}
+            clearcoatRoughness={0.18}
           />
         </mesh>
-        {petals.map(([px, py, pz], idx) => (
+        {blossoms.map(([px, py, pz], idx) => (
           <mesh key={idx} position={[px, py, pz]}>
-            <dodecahedronGeometry args={[0.055, 0]} />
-            <meshStandardMaterial color="#fbf8ef" roughness={0.75} />
+            <dodecahedronGeometry args={[0.048, 1]} />
+            <meshStandardMaterial color="#faf6eb" roughness={0.72} />
           </mesh>
         ))}
       </group>
@@ -101,62 +127,66 @@ function BlossomPlinthNiche({ position, rotation = [0, 0, 0], oakMaps }) {
   );
 }
 
-function KitchenetteBreakfastBar({ position, oakMaps, zelligeMaps }) {
+function KitchenetteBreakfastBar({ position, oakPBR, zelligePBR }) {
+  const { floorLayers } = SCENE_CONFIG;
   return (
-    <group position={position}>
-      {/* Zellige Backsplash Wall Panel & Backlit Floating Shelves (images.jpg right room!) */}
-      <mesh position={[0, 1.35, -1.05]} receiveShadow>
+    <group position={[position[0], floorLayers.woodTopY, position[2]]}>
+      {/* Glazed Moroccan Zellige Backsplash + Floating Oiled Walnut Shelves */}
+      <mesh position={[0, 1.38, -1.05]} receiveShadow>
         <boxGeometry args={[3.4, 1.5, 0.04]} />
-        <meshStandardMaterial
-          map={zelligeMaps.map || null}
-          bumpMap={zelligeMaps.bumpMap || null}
-          bumpScale={0.015}
-          roughness={0.14}
-          metalness={0.1}
-          envMapIntensity={1.2}
+        <meshPhysicalMaterial
+          map={zelligePBR.map || null}
+          normalMap={zelligePBR.normalMap || null}
+          normalScale={[0.85, 0.85]}
+          roughnessMap={zelligePBR.roughnessMap || null}
+          roughness={0.22}
+          clearcoat={0.9}
+          clearcoatRoughness={0.12}
         />
       </mesh>
-      {[1.45, 1.92].map((sy) => (
-        <mesh key={sy} position={[0, sy, -0.9]}>
+      {[1.48, 1.96].map((sy) => (
+        <mesh key={sy} position={[0, sy, -0.9]} castShadow>
           <boxGeometry args={[3.1, 0.05, 0.28]} />
           <meshStandardMaterial
-            map={oakMaps.map || null}
-            color="#754c2e"
-            roughness={0.42}
+            map={oakPBR.map || null}
+            color="#684126"
+            roughness={0.38}
           />
         </mesh>
       ))}
 
-      {/* Waterfall Travertine & Walnut Island Counter */}
+      {/* Waterfall Honed Limestone Island + Oiled Walnut Countertop */}
       <RoundedBox
         args={[3.2, 0.96, 0.78]}
         radius={0.025}
-        smoothness={1}
+        smoothness={2}
         position={[0, 0.48, 0.2]}
         castShadow
         receiveShadow
       >
-        <meshStandardMaterial color="#efe8dc" roughness={0.42} />
+        <meshStandardMaterial color="#ede5d8" roughness={0.48} />
       </RoundedBox>
-      <mesh position={[0, 0.99, 0.24]} castShadow>
+      <mesh position={[0, 0.99, 0.24]} castShadow receiveShadow>
         <boxGeometry args={[3.32, 0.065, 0.92]} />
         <meshStandardMaterial
-          map={oakMaps.map || null}
-          color="#805535"
-          roughness={0.32}
+          map={oakPBR.map || null}
+          normalMap={oakPBR.normalMap || null}
+          color="#6e4629"
+          roughness={0.34}
         />
       </mesh>
 
-      {/* 3 Sculpted Walnut Barstools in Front of Counter (images.jpg!) */}
+      {/* 3 Sculpted Walnut Barstools */}
       {[-0.95, 0, 0.95].map((sx) => (
         <group key={sx} position={[sx, 0, 0.92]}>
           <RoundedBox
             args={[0.42, 0.06, 0.36]}
-            radius={0.02}
-            smoothness={1}
+            radius={0.024}
+            smoothness={2}
             position={[0, 0.68, 0]}
+            castShadow
           >
-            <meshStandardMaterial color="#9c663b" roughness={0.38} />
+            <meshStandardMaterial color="#8d5b34" roughness={0.38} />
           </RoundedBox>
           {[
             [-0.15, -0.13],
@@ -164,9 +194,9 @@ function KitchenetteBreakfastBar({ position, oakMaps, zelligeMaps }) {
             [-0.15, 0.13],
             [0.15, 0.13],
           ].map(([lx, lz], lIdx) => (
-            <mesh key={lIdx} position={[lx, 0.33, lz]}>
-              <cylinderGeometry args={[0.018, 0.014, 0.66, 8]} />
-              <meshStandardMaterial color="#6b4428" roughness={0.45} />
+            <mesh key={lIdx} position={[lx, 0.33, lz]} castShadow>
+              <cylinderGeometry args={[0.018, 0.014, 0.66, 10]} />
+              <meshStandardMaterial color="#5c3a20" roughness={0.44} />
             </mesh>
           ))}
         </group>
@@ -176,8 +206,17 @@ function KitchenetteBreakfastBar({ position, oakMaps, zelligeMaps }) {
 }
 
 export function RoomDecor() {
-  const oakMaps = useMemo(() => getOakFloorMaps(2, 2), []);
-  const zelligeMaps = useMemo(() => getZelligeMaps(5, 2), []);
+  const oakPBR = useMemo(() => getWoodPBR(2, 2, false), []);
+  const zelligePBR = useMemo(() => getZelligePBR(3.5, 1.5), []);
+  const leafGeo = useMemo(() => createBotanicalLeafGeometry(0.56, 0.22, 0.16), []);
+  const vaseGeo = useMemo(() => createCeramicVaseGeometry(), []);
+
+  useEffect(() => {
+    return () => {
+      leafGeo.dispose();
+      vaseGeo.dispose();
+    };
+  }, [leafGeo, vaseGeo]);
 
   return (
     <group>
@@ -191,29 +230,31 @@ export function RoomDecor() {
         <CuboidCollider args={[0.32, 0.25, 0.78]} position={[6.05, 0.25, 0]} />
       </RigidBody>
 
-      {/* Indoor Multi-Cane Botanical Palms Flanking the Patio Portals */}
-      <IndoorBotanicalPalm position={[-4.85, 0, 4.95]} scale={1.05} />
-      <IndoorBotanicalPalm position={[4.85, 0, 4.95]} scale={1.05} />
-      <IndoorBotanicalPalm position={[-4.85, 0, -4.95]} scale={1.1} />
-      <IndoorBotanicalPalm position={[4.85, 0, -4.95]} scale={1.0} />
+      {/* Sculpted Botanical Fiddle-Leaf / Bird of Paradise Plants in Dark Ceramic Planters */}
+      <SculptedIndoorPlant position={[-4.85, 0, 4.95]} scale={1.08} leafGeo={leafGeo} />
+      <SculptedIndoorPlant position={[4.85, 0, 4.95]} scale={1.08} leafGeo={leafGeo} />
+      <SculptedIndoorPlant position={[-4.85, 0, -4.95]} scale={1.12} leafGeo={leafGeo} />
+      <SculptedIndoorPlant position={[4.85, 0, -4.95]} scale={1.04} leafGeo={leafGeo} />
 
-      {/* Oak Plinths with Dark Ceramic Blossom Vessels (ref1.png) */}
+      {/* Warm Oak Plinths with Sculpted Ceramic Blossom Vessels */}
       <BlossomPlinthNiche
         position={[-6.05, 0, 0]}
         rotation={[0, -Math.PI / 2, 0]}
-        oakMaps={oakMaps}
+        oakPBR={oakPBR}
+        vaseGeo={vaseGeo}
       />
       <BlossomPlinthNiche
         position={[6.05, 0, 0]}
         rotation={[0, Math.PI / 2, 0]}
-        oakMaps={oakMaps}
+        oakPBR={oakPBR}
+        vaseGeo={vaseGeo}
       />
 
-      {/* Open Kitchenette / Mint-Tea Breakfast Bar Under Mezzanine (images.jpg!) */}
+      {/* Open Glazed Zellige Kitchenette / Mint-Tea Breakfast Bar Under Mezzanine */}
       <KitchenetteBreakfastBar
         position={[2.3, 0, -10.75]}
-        oakMaps={oakMaps}
-        zelligeMaps={zelligeMaps}
+        oakPBR={oakPBR}
+        zelligePBR={zelligePBR}
       />
     </group>
   );

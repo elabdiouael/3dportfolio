@@ -18,14 +18,27 @@ export function Player({ bodyRef }) {
   const forwardVecRef = useRef(new THREE.Vector3());
   const rightVecRef = useRef(new THREE.Vector3());
   const moveVecRef = useRef(new THREE.Vector3());
+  const smoothVelRef = useRef({ x: 0, z: 0 });
 
-  useFrame(() => {
+  const initialPreset =
+    typeof window !== 'undefined'
+      ? {
+          sedari: [3.9, 0.88, 8.6],
+          hall: [2.85, 0.88, 9.65],
+          desk: [0.0, 0.88, 2.35],
+        }[new URLSearchParams(window.location.search).get('view')] ||
+        PLAYER_CONFIG.spawnPosition
+      : PLAYER_CONFIG.spawnPosition;
+
+  useFrame((_, delta) => {
     const body = bodyRef.current;
     if (!body) return;
 
     const { phase, isClassicView } = useGameStore.getState();
 
     if (phase !== 'explore' || isClassicView) {
+      smoothVelRef.current.x = 0;
+      smoothVelRef.current.z = 0;
       const vel = body.linvel();
       if (vel.x !== 0 || vel.y !== 0 || vel.z !== 0) {
         body.setLinvel({ x: 0, y: 0, z: 0 }, true);
@@ -53,13 +66,33 @@ export function Player({ bodyRef }) {
     moveDir.addScaledVector(forward, moveZ);
     moveDir.addScaledVector(right, moveX);
 
-    if (moveDir.lengthSq() > 0) {
+    const hasInput = moveDir.lengthSq() > 0;
+    if (hasInput) {
       moveDir.normalize();
     }
 
-    const speed = input.sprint
+    const targetSpeed = input.sprint
       ? PLAYER_CONFIG.sprintSpeed
       : PLAYER_CONFIG.walkSpeed;
+
+    const targetX = moveDir.x * targetSpeed;
+    const targetZ = moveDir.z * targetSpeed;
+    const lambda = hasInput
+      ? PLAYER_CONFIG.movementAccelLambda
+      : PLAYER_CONFIG.movementDecelLambda;
+
+    smoothVelRef.current.x = THREE.MathUtils.damp(
+      smoothVelRef.current.x,
+      targetX,
+      lambda,
+      delta
+    );
+    smoothVelRef.current.z = THREE.MathUtils.damp(
+      smoothVelRef.current.z,
+      targetZ,
+      lambda,
+      delta
+    );
 
     const currentVel = body.linvel();
     let nextY = currentVel.y;
@@ -73,9 +106,9 @@ export function Player({ bodyRef }) {
 
     body.setLinvel(
       {
-        x: moveDir.x * speed,
+        x: smoothVelRef.current.x,
         y: nextY,
-        z: moveDir.z * speed,
+        z: smoothVelRef.current.z,
       },
       true
     );
@@ -85,6 +118,8 @@ export function Player({ bodyRef }) {
       const [sx, sy, sz] = PLAYER_CONFIG.spawnPosition;
       body.setTranslation({ x: sx, y: sy, z: sz }, true);
       body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+      smoothVelRef.current.x = 0;
+      smoothVelRef.current.z = 0;
     }
   });
 
@@ -93,7 +128,7 @@ export function Player({ bodyRef }) {
       ref={bodyRef}
       colliders={false}
       type="dynamic"
-      position={PLAYER_CONFIG.spawnPosition}
+      position={initialPreset}
       mass={PLAYER_CONFIG.mass}
       linearDamping={PLAYER_CONFIG.linearDamping}
       friction={PLAYER_CONFIG.friction}

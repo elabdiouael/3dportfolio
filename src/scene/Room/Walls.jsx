@@ -1,77 +1,122 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { RigidBody } from '@react-three/rapier';
 import { SCENE_CONFIG } from '@/config/scene.config';
 import {
-  getTadelaktPlasterMaps,
-  getZelligeMaps,
-} from '@/lib/createArchitecturalTextures';
-import { getHijabFriezeMaps } from '@/lib/createTextileTextures';
+  getFabricPBR,
+  getStuccoFriezePBR,
+  getTadelaktPBR,
+  getWoodPBR,
+  getZelligePBR,
+} from '@/lib/createPBRMaterials';
+import { createDrapedCurtainGeometry } from '@/lib/createSculptedGeometries';
 
-function HijabDrapedPortal({ center, top, width, thickness, hijabMaps }) {
-  const pleatOffsets = [-0.22, -0.11, 0, 0.11, 0.22];
-  const curtainH = top - 0.12;
+function DrapedPortalCurtains({ center, top, width, thickness, fabricPBR, stuccoPBR }) {
+  const { colors, materials } = SCENE_CONFIG;
+  const curtainW = Math.min(0.86, width * 0.24);
+  const curtainH = top - 0.14;
+
+  const leftGeo = useMemo(
+    () => createDrapedCurtainGeometry(curtainW, curtainH, 6, -1),
+    [curtainW, curtainH]
+  );
+  const rightGeo = useMemo(
+    () => createDrapedCurtainGeometry(curtainW, curtainH, 6, 1),
+    [curtainW, curtainH]
+  );
+
+  useEffect(() => {
+    return () => {
+      leftGeo.dispose();
+      rightGeo.dispose();
+    };
+  }, [leftGeo, rightGeo]);
 
   return (
     <group>
-      {/* Carved Moroccan Gebs Stucco & Cedar 7jab Arch Frieze */}
-      <mesh position={[center, top - 0.16, 0]} castShadow receiveShadow>
-        <boxGeometry args={[width, 0.34, thickness + 0.06]} />
+      {/* Carved Moroccan Gebs Stucco Architrave & Cedar Crown Molding */}
+      <mesh position={[center, top - 0.14, 0]} castShadow receiveShadow>
+        <boxGeometry args={[width + 0.18, 0.3, thickness + 0.08]} />
         <meshStandardMaterial
-          map={hijabMaps.map || null}
-          bumpMap={hijabMaps.bumpMap || null}
-          bumpScale={0.025}
-          color="#eadfce"
-          roughness={0.72}
+          map={stuccoPBR.map || null}
+          normalMap={stuccoPBR.normalMap || null}
+          normalScale={[0.9, 0.9]}
+          roughness={0.76}
         />
       </mesh>
 
-      {/* Smooth Curved Arch Spandrel Ring */}
+      {/* Wrought-Iron Portière Curtain Rod with Turned Finials */}
       <mesh
-        position={[center, top - 0.38, 0]}
-        rotation={[0, 0, 0]}
-        scale={[width * 0.48, 0.32, 1]}
+        position={[center, top - 0.08, thickness / 2 + 0.07]}
+        rotation={[0, 0, Math.PI / 2]}
       >
-        <torusGeometry args={[1, 0.06, 12, 32, Math.PI]} />
-        <meshStandardMaterial color="#8b5d3b" roughness={0.45} />
+        <cylinderGeometry args={[0.014, 0.014, width + 0.36, 12]} />
+        <meshStandardMaterial
+          color={colors.wroughtIron}
+          metalness={materials.ironMetalness}
+          roughness={materials.ironRoughness}
+        />
+      </mesh>
+      {[-1, 1].map((side) => (
+        <mesh
+          key={`finial-${side}`}
+          position={[center + side * (width / 2 + 0.2), top - 0.08, thickness / 2 + 0.07]}
+        >
+          <sphereGeometry args={[0.028, 12, 12]} />
+          <meshStandardMaterial color={colors.brass} metalness={0.86} roughness={0.24} />
+        </mesh>
+      ))}
+
+      {/* Draped Sinusoidal Pleated Linen Portières (replaces PVC pipes!) */}
+      <mesh
+        geometry={leftGeo}
+        position={[center - width / 2 + curtainW * 0.48, curtainH / 2 + 0.02, thickness / 2 + 0.055]}
+        castShadow
+        receiveShadow
+      >
+        <meshPhysicalMaterial
+          map={fabricPBR.map || null}
+          normalMap={fabricPBR.normalMap || null}
+          normalScale={[0.45, 0.45]}
+          color="#f3ece0"
+          roughness={0.86}
+          sheen={0.75}
+          sheenRoughness={0.62}
+          sheenColor="#fffdf7"
+          side={2}
+        />
+      </mesh>
+      <mesh
+        geometry={rightGeo}
+        position={[center + width / 2 - curtainW * 0.48, curtainH / 2 + 0.02, thickness / 2 + 0.055]}
+        castShadow
+        receiveShadow
+      >
+        <meshPhysicalMaterial
+          map={fabricPBR.map || null}
+          normalMap={fabricPBR.normalMap || null}
+          normalScale={[0.45, 0.45]}
+          color="#f3ece0"
+          roughness={0.86}
+          sheen={0.75}
+          sheenRoughness={0.62}
+          sheenColor="#fffdf7"
+          side={2}
+        />
       </mesh>
 
-      {/* Softly Pleated Velvet/Linen 7joub Portière Drapes With Gold Tie-Backs */}
-      {[-1, 1].map((side) => {
-        const baseX = center + side * (width / 2 - 0.32);
-        return (
-          <group key={side} position={[baseX, 0, 0]}>
-            {pleatOffsets.map((po, idx) => (
-              <mesh
-                key={idx}
-                position={[po * 0.7, curtainH / 2, (idx % 2) * 0.02]}
-                castShadow
-              >
-                <cylinderGeometry
-                  args={[0.065, 0.095, curtainH, 14]}
-                />
-                <meshStandardMaterial
-                  color={idx % 2 === 0 ? '#ede3d2' : '#e2d5bf'}
-                  roughness={0.88}
-                />
-              </mesh>
-            ))}
-            {/* Braided Brass/Silk Tie-Back Ring */}
-            <mesh
-              position={[-side * 0.04, 1.28, 0]}
-              rotation={[Math.PI / 2, 0, 0]}
-            >
-              <torusGeometry args={[0.2, 0.022, 10, 20]} />
-              <meshStandardMaterial
-                color="#c89d4c"
-                metalness={0.72}
-                roughness={0.28}
-              />
-            </mesh>
-          </group>
-        );
-      })}
+      {/* Delicate Brass Tie-Back Holdbacks */}
+      {[-1, 1].map((side) => (
+        <mesh
+          key={`tie-${side}`}
+          position={[center + side * (width / 2 - 0.1), curtainH * 0.38, thickness / 2 + 0.07]}
+          rotation={[Math.PI / 2, 0, side * 0.22]}
+        >
+          <torusGeometry args={[0.14, 0.012, 10, 22, Math.PI * 1.15]} />
+          <meshStandardMaterial color={colors.brass} metalness={0.85} roughness={0.25} />
+        </mesh>
+      ))}
     </group>
   );
 }
@@ -83,12 +128,15 @@ function WallWithOpenings({
   height,
   thickness,
   color,
-  plasterMaps,
-  zelligeMaps,
-  hijabMaps,
+  tadelaktPBR,
+  zelligePBR,
+  stuccoPBR,
+  fabricPBR,
+  cedarPBR,
   withZelligeDado = false,
   openings = [],
 }) {
+  const { room, colors } = SCENE_CONFIG;
   const sorted = [...openings].sort((a, b) => a.center - b.center);
   const segments = [];
   const pierSpans = [];
@@ -135,57 +183,73 @@ function WallWithOpenings({
 
   return (
     <group position={position} rotation={rotation}>
+      {/* Hand-Troweled Tadelakt Plaster Wall Segments */}
       {segments.map((seg) => (
-        <mesh
-          key={seg.key}
-          position={[seg.x, seg.y, 0]}
-          castShadow
-          receiveShadow
-        >
+        <mesh key={seg.key} position={[seg.x, seg.y, 0]} castShadow receiveShadow>
           <boxGeometry args={[seg.w, seg.h, thickness]} />
           <meshStandardMaterial
-            map={plasterMaps.map || null}
-            bumpMap={plasterMaps.bumpMap || null}
-            bumpScale={0.016}
+            map={tadelaktPBR.map || null}
+            normalMap={tadelaktPBR.normalMap || null}
+            normalScale={[0.45, 0.45]}
+            roughnessMap={tadelaktPBR.roughnessMap || null}
             color={color}
-            roughness={0.76}
+            roughness={1.0}
           />
         </mesh>
       ))}
 
-      {/* Glossy Hand-Chiseled Moroccan Zellige Wainscoting Dado on Salon & Patio Piers */}
-      {withZelligeDado &&
-        pierSpans.map((p) => (
-          <group key={p.key}>
-            <mesh position={[p.x, 0.54, 0]} receiveShadow>
-              <boxGeometry args={[p.w - 0.02, 1.08, thickness + 0.024]} />
-              <meshStandardMaterial
-                map={zelligeMaps.map || null}
-                bumpMap={zelligeMaps.bumpMap || null}
-                bumpScale={0.016}
-                roughness={0.14}
-                metalness={0.1}
-                envMapIntensity={1.2}
-              />
-            </mesh>
-            <mesh position={[p.x, 1.1, 0]}>
-              <boxGeometry args={[p.w, 0.045, thickness + 0.045]} />
-              <meshStandardMaterial color="#7d5233" roughness={0.45} />
-            </mesh>
-          </group>
-        ))}
+      {/* Real Architectural Baseboards (Plinthes) + Optional Glazed Moroccan Zellige Dado */}
+      {pierSpans.map((p) => (
+        <group key={p.key}>
+          {/* Molded Limestone / Cedar Plinthe Along Wall-Floor Junction */}
+          <mesh position={[p.x, room.baseboardHeight / 2 + 0.016, 0]} receiveShadow>
+            <boxGeometry
+              args={[p.w - 0.01, room.baseboardHeight, thickness + room.baseboardDepth * 2]}
+            />
+            <meshStandardMaterial color={colors.baseboard} roughness={0.55} />
+          </mesh>
 
-      {/* Carved Stucco & Draped 7joub Portals */}
+          {withZelligeDado && (
+            <>
+              {/* Hand-Cut Glazed Clearcoated Moroccan Zellige Dado */}
+              <mesh position={[p.x, 0.62, 0]} receiveShadow>
+                <boxGeometry args={[p.w - 0.02, 0.94, thickness + 0.024]} />
+                <meshPhysicalMaterial
+                  map={zelligePBR.map || null}
+                  normalMap={zelligePBR.normalMap || null}
+                  normalScale={[0.85, 0.85]}
+                  roughnessMap={zelligePBR.roughnessMap || null}
+                  roughness={0.22}
+                  clearcoat={0.9}
+                  clearcoatRoughness={0.12}
+                />
+              </mesh>
+              {/* Sculpted Oiled Cedar Chair-Rail Molding */}
+              <mesh position={[p.x, 1.11, 0]} castShadow>
+                <boxGeometry args={[p.w, 0.052, thickness + 0.052]} />
+                <meshStandardMaterial
+                  map={cedarPBR.map || null}
+                  color="#643e23"
+                  roughness={0.38}
+                />
+              </mesh>
+            </>
+          )}
+        </group>
+      ))}
+
+      {/* Draped Pleated Linen 7joub Portals */}
       {sorted
         .filter((op) => op.hijab)
         .map((op) => (
-          <HijabDrapedPortal
+          <DrapedPortalCurtains
             key={`hijab-${op.center}`}
             center={op.center}
             top={op.top}
             width={op.width}
             thickness={thickness}
-            hijabMaps={hijabMaps}
+            fabricPBR={fabricPBR}
+            stuccoPBR={stuccoPBR}
           />
         ))}
     </group>
@@ -194,9 +258,11 @@ function WallWithOpenings({
 
 export function Walls() {
   const { room, colors } = SCENE_CONFIG;
-  const plasterMaps = useMemo(() => getTadelaktPlasterMaps(3, 2), []);
-  const zelligeMaps = useMemo(() => getZelligeMaps(5, 2), []);
-  const hijabMaps = useMemo(() => getHijabFriezeMaps(5, 1), []);
+  const tadelaktPBR = useMemo(() => getTadelaktPBR(3, 2), []);
+  const zelligePBR = useMemo(() => getZelligePBR(3.5, 1.25), []);
+  const stuccoPBR = useMemo(() => getStuccoFriezePBR(5, 1), []);
+  const fabricPBR = useMemo(() => getFabricPBR(8, 12), []);
+  const cedarPBR = useMemo(() => getWoodPBR(2, 1, true), []);
 
   const {
     halfWidth,
@@ -215,11 +281,18 @@ export function Walls() {
   const endHallDepth = halfDepth - patioHalfDepth;
   const endHallCenterZ = patioHalfDepth + endHallDepth / 2;
 
-  const shared = { plasterMaps, zelligeMaps, hijabMaps, thickness: t };
+  const shared = {
+    tadelaktPBR,
+    zelligePBR,
+    stuccoPBR,
+    fabricPBR,
+    cedarPBR,
+    thickness: t,
+  };
 
   return (
     <RigidBody type="fixed" friction={0} restitution={0}>
-      {/* Floor-to-Ceiling Curtain-Wall Window Cutouts in West & East Wings (ref1.png) */}
+      {/* Floor-to-Ceiling Curtain-Wall Window Cutouts in West & East Gallery Wings */}
       <WallWithOpenings
         {...shared}
         position={[-halfWidth - t / 2, 0, 0]}
@@ -227,7 +300,7 @@ export function Walls() {
         span={patioSpanZ}
         height={wingHeight}
         color={colors.wall}
-        openings={[{ center: 0, width: 2.2, bottom: 0.12, top: 3.85 }]}
+        openings={[{ center: 0, width: 2.2, bottom: 0.14, top: 3.85 }]}
       />
       <WallWithOpenings
         {...shared}
@@ -236,10 +309,10 @@ export function Walls() {
         span={patioSpanZ}
         height={wingHeight}
         color={colors.wall}
-        openings={[{ center: 0, width: 2.2, bottom: 0.12, top: 3.85 }]}
+        openings={[{ center: 0, width: 2.2, bottom: 0.14, top: 3.85 }]}
       />
 
-      {/* Wing End Walls with Tall Architectural Windows */}
+      {/* Wing End Walls */}
       {[-wingCenterX, wingCenterX].map((wx) =>
         [-patioHalfDepth - t / 2, patioHalfDepth + t / 2].map((wz) => (
           <WallWithOpenings
@@ -249,12 +322,12 @@ export function Walls() {
             span={wingSpanX + t}
             height={wingHeight}
             color={colors.wallWarmAccent}
-            openings={[{ center: 0, width: 2.2, bottom: 0.12, top: 3.85 }]}
+            openings={[{ center: 0, width: 2.2, bottom: 0.14, top: 3.85 }]}
           />
         ))
       )}
 
-      {/* South Moroccan Salon Walls with Zellige Dado & Wide Courtyard Serjems */}
+      {/* South Moroccan Salon Walls with Glossy Zellige Dado & Wide Courtyard Serjems */}
       <WallWithOpenings
         {...shared}
         withZelligeDado
@@ -313,7 +386,7 @@ export function Walls() {
         openings={[{ center: 0, width: 2.2, bottom: 0.95, top: 2.3 }]}
       />
 
-      {/* Interior Byout Partition Walls with Zellige Wainscoting & Draped 7joub Portals */}
+      {/* Interior Byout Partition Walls with Zellige Dado & Draped Pleated 7joub Portals */}
       <WallWithOpenings
         {...shared}
         withZelligeDado

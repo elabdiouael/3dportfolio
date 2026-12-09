@@ -18,11 +18,7 @@ import { useGameStore } from '@/store/useGameStore';
 function clampWalkableXZ(x, z) {
   const { room, desk } = SCENE_CONFIG;
   const margin = PLAYER_CONFIG.capsuleRadius + 0.3;
-  const safeZ = THREE.MathUtils.clamp(
-    z,
-    -room.halfDepth + margin,
-    room.halfDepth - margin
-  );
+  const safeZ = THREE.MathUtils.clamp(z, -room.halfDepth + margin, room.halfDepth - margin);
   const maxAbsX =
     Math.abs(safeZ) <= room.patioHalfDepth - margin
       ? room.halfWidth - margin
@@ -44,17 +40,46 @@ export function CameraController({ bodyRef }) {
   const storeApi = useThree((s) => s.get);
   const yawRef = useRef(PLAYER_CONFIG.initialYaw);
   const pitchRef = useRef(PLAYER_CONFIG.initialPitch);
+  const targetYawRef = useRef(PLAYER_CONFIG.initialYaw);
+  const targetPitchRef = useRef(PLAYER_CONFIG.initialPitch);
+  const bobPhaseRef = useRef(0);
+  const bobBlendRef = useRef(0);
   const prevPhaseRef = useRef('start');
   const eulerRef = useRef(new THREE.Euler(0, 0, 0, 'YXZ'));
-  const tourLookAtRef = useRef(new THREE.Vector3(0, 1.7, 0));
+  const tourLookAtRef = useRef(new THREE.Vector3(0, 1.65, 0));
   const forwardScratchRef = useRef(new THREE.Vector3());
+  const rightScratchRef = useRef(new THREE.Vector3());
   const reducedMotionRef = useRef(false);
 
   useEffect(() => {
     const { camera, gl } = storeApi();
-    const [sx, sy, sz] = PLAYER_CONFIG.spawnPosition;
-    camera.position.set(sx, sy + PLAYER_CONFIG.eyeHeightOffset, sz);
-    eulerRef.current.set(PLAYER_CONFIG.initialPitch, PLAYER_CONFIG.initialYaw, 0, 'YXZ');
+    const params = new URLSearchParams(window.location.search);
+    const viewPreset = params.get('view');
+
+    const presets = {
+      sedari: { pos: [3.9, 0.86, 8.6], yaw: 1.02, pitch: -0.08 },
+      hall: { pos: [2.85, 0.86, 9.65], yaw: 0.34, pitch: -0.07 },
+      desk: { pos: [0.0, 0.86, 2.35], yaw: 0.0, pitch: -0.08 },
+    };
+
+    const chosen = viewPreset && presets[viewPreset];
+    if (chosen) {
+      yawRef.current = targetYawRef.current = chosen.yaw;
+      pitchRef.current = targetPitchRef.current = chosen.pitch;
+      camera.position.set(chosen.pos[0], chosen.pos[1] + PLAYER_CONFIG.eyeHeightOffset, chosen.pos[2]);
+      if (bodyRef.current) {
+        bodyRef.current.setTranslation(
+          { x: chosen.pos[0], y: chosen.pos[1], z: chosen.pos[2] },
+          true
+        );
+      }
+      useGameStore.getState().enterExplore();
+    } else {
+      const [sx, sy, sz] = PLAYER_CONFIG.spawnPosition;
+      camera.position.set(sx, sy + PLAYER_CONFIG.eyeHeightOffset, sz);
+    }
+
+    eulerRef.current.set(pitchRef.current, yawRef.current, 0, 'YXZ');
     camera.quaternion.setFromEuler(eulerRef.current);
 
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -77,9 +102,9 @@ export function CameraController({ bodyRef }) {
     const onMouseMove = (event) => {
       const store = useGameStore.getState();
       if (store.phase !== 'explore' || !store.isPointerLocked || store.isClassicView) return;
-      yawRef.current -= event.movementX * PLAYER_CONFIG.mouseSensitivity;
-      pitchRef.current = THREE.MathUtils.clamp(
-        pitchRef.current - event.movementY * PLAYER_CONFIG.mouseSensitivity,
+      targetYawRef.current -= event.movementX * PLAYER_CONFIG.mouseSensitivity;
+      targetPitchRef.current = THREE.MathUtils.clamp(
+        targetPitchRef.current - event.movementY * PLAYER_CONFIG.mouseSensitivity,
         PLAYER_CONFIG.minPitch,
         PLAYER_CONFIG.maxPitch
       );
@@ -103,7 +128,7 @@ export function CameraController({ bodyRef }) {
       document.removeEventListener('mousemove', onMouseMove);
       domElement.removeEventListener('mousedown', onCanvasMouseDown);
     };
-  }, [storeApi]);
+  }, [storeApi, bodyRef]);
 
   useFrame(({ camera }, delta) => {
     const { phase, tourIndex } = useGameStore.getState();
@@ -121,8 +146,12 @@ export function CameraController({ bodyRef }) {
           bodyRef.current.setLinvel({ x: 0, y: 0, z: 0 }, true);
         }
         eulerRef.current.setFromQuaternion(camera.quaternion, 'YXZ');
-        yawRef.current = eulerRef.current.y;
-        pitchRef.current = THREE.MathUtils.clamp(eulerRef.current.x, PLAYER_CONFIG.minPitch, PLAYER_CONFIG.maxPitch);
+        yawRef.current = targetYawRef.current = eulerRef.current.y;
+        pitchRef.current = targetPitchRef.current = THREE.MathUtils.clamp(
+          eulerRef.current.x,
+          PLAYER_CONFIG.minPitch,
+          PLAYER_CONFIG.maxPitch
+        );
       }
       prevPhaseRef.current = phase;
     }
@@ -152,12 +181,56 @@ export function CameraController({ bodyRef }) {
       return;
     }
 
-    if (bodyRef.current) {
-      const pos = bodyRef.current.translation();
-      camera.position.set(pos.x, pos.y + PLAYER_CONFIG.eyeHeightOffset, pos.z);
+    // Smooth mouse look damping
+    if (reducedMotionRef.current) {
+      yawRef.current = targetYawRef.current;
+      pitchRef.current = targetPitchRef.current;
+    } else {
+      yawRef.current = THREE.MathUtils.damp(
+        yawRef.current,
+        targetYawRef.current,
+        PLAYER_CONFIG.lookDampLambda,
+        delta
+      );
+      pitchRef.current = THREE.MathUtils.damp(
+        pitchRef.current,
+        targetPitchRef.current,
+        PLAYER_CONFIG.lookDampLambda,
+        delta
+      );
     }
+
     eulerRef.current.set(pitchRef.current, yawRef.current, 0, 'YXZ');
     camera.quaternion.setFromEuler(eulerRef.current);
+
+    if (bodyRef.current) {
+      const pos = bodyRef.current.translation();
+      const vel = bodyRef.current.linvel();
+      const horizSpeed = Math.hypot(vel.x, vel.z);
+      const isGrounded = Math.abs(vel.y) < PLAYER_CONFIG.groundedThreshold;
+      const movingFactor =
+        phase === 'explore' && isGrounded && !reducedMotionRef.current
+          ? THREE.MathUtils.clamp(horizSpeed / PLAYER_CONFIG.walkSpeed, 0, 1.35)
+          : 0;
+
+      bobBlendRef.current = THREE.MathUtils.damp(bobBlendRef.current, movingFactor, 10, delta);
+      if (movingFactor > 0.05) {
+        bobPhaseRef.current += delta * PLAYER_CONFIG.headBobFrequency * (0.75 + movingFactor * 0.25);
+      }
+
+      const bobY = Math.sin(bobPhaseRef.current * 2) * PLAYER_CONFIG.headBobAmplitude * bobBlendRef.current;
+      const swayX = Math.cos(bobPhaseRef.current) * PLAYER_CONFIG.headBobSwayAmplitude * bobBlendRef.current;
+
+      rightScratchRef.current.set(1, 0, 0).applyQuaternion(camera.quaternion);
+      rightScratchRef.current.y = 0;
+      rightScratchRef.current.normalize();
+
+      camera.position.set(
+        pos.x + rightScratchRef.current.x * swayX,
+        pos.y + PLAYER_CONFIG.eyeHeightOffset + bobY,
+        pos.z + rightScratchRef.current.z * swayX
+      );
+    }
   });
 
   return null;
